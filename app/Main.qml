@@ -1,5 +1,4 @@
-import QtQuick
+import M3E
 
-Window {
-    visible: true
+M3Window {
 }

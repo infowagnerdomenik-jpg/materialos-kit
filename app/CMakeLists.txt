@@ -11,5 +11,5 @@ target_link_libraries(baukasten PRIVATE Qt6::Gui Qt6::Qml)
 m3e_use(baukasten
     RUST_CRATE native
     RUST_LIB baukasten_app
-    PARTS
+    PARTS fenster
 )

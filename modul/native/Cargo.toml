@@ -6,6 +6,8 @@ edition = "2024"
 license = "MIT"
 publish = false
 
-# Jeder Teil des Moduls ist ein Feature. Welche eingeschaltet sind, entscheidet der Build der App
+# Jeder Teil des Moduls ist ein Feature – die einzige Liste aller Teile. Braucht ein Teil andere, stehen
+# sie in seiner Liste (`teil = ["anderer_teil"]`). Welche eingeschaltet sind, entscheidet der Build der App
 # (modul/CMakeLists.txt, m3e_use) – Abgeschaltetes wird gar nicht erst übersetzt.
 [features]
+fenster = []

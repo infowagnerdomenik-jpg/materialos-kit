@@ -1,35 +1,86 @@
 # MaterialOS-Modul M3E: wird in jede App eingebaut – aber nur mit den Teilen, die die App braucht.
 #
-# Ein Teil besteht immer aus beiden Seiten: einem Rust-Feature (modul/native) und seinen Qt-Dateien
-# (QML, Brücke). Die App nennt ihre Teile an genau einer Stelle (m3e_use); daraus wählt der Build
+# Ein Teil besteht immer aus beiden Seiten: Rust (ein Feature) und Qt (QML, Brücke). Die App nennt ihre Teile an genau einer Stelle (m3e_use); daraus wählt der Build
 # beide Seiten aus. Nicht gewählte Teile kommen weder übersetzt noch als Datei ins Programm.
 
 # für m3e_use, das aus dem Ordner der App aufgerufen wird
 set(M3E_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE INTERNAL "Ordner des Moduls M3E")
 find_program(CARGO cargo HINTS "$ENV{HOME}/.cargo/bin" REQUIRED)
 
-# ── Teile anmelden ──
+# ── Teile ──
+#
+# Ein Teil liegt komplett in modul/teile/<name>/: Rust (mod.rs), Qt-Dateien und teil.cmake.
+# Welche Teile es gibt und welche sie brauchen, steht nur an einer Stelle – in den Features von
+# modul/native/Cargo.toml (`<name> = ["anderer_teil", …]`). Der Build liest sie von dort.
 
-# m3e_part(<name> [QML dateien…] [SOURCES dateien…] [DEPENDS teile…])
-# Meldet einen Teil an. <name> ist zugleich der Name des Rust-Features. Pfade relativ zum Ordner des Teils.
+execute_process(
+    COMMAND ${CARGO} metadata --format-version 1 --no-deps --offline --manifest-path "${M3E_DIR}/native/Cargo.toml"
+    OUTPUT_VARIABLE metadata
+    ERROR_VARIABLE metadata_error
+    RESULT_VARIABLE metadata_result)
+if(NOT metadata_result EQUAL 0)
+    message(FATAL_ERROR "M3E: Features aus modul/native/Cargo.toml nicht lesbar:\n${metadata_error}")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${M3E_DIR}/native/Cargo.toml")
+
+string(JSON feature_count LENGTH "${metadata}" packages 0 features)
+set(M3E_PARTS "")
+if(feature_count GREATER 0)
+    math(EXPR last "${feature_count} - 1")
+    foreach(i RANGE ${last})
+        string(JSON part MEMBER "${metadata}" packages 0 features ${i})
+        string(JSON dep_count LENGTH "${metadata}" packages 0 features ${part})
+        set(deps "")
+        if(dep_count GREATER 0)
+            math(EXPR dep_last "${dep_count} - 1")
+            foreach(j RANGE ${dep_last})
+                string(JSON dep GET "${metadata}" packages 0 features ${part} ${j})
+                list(APPEND deps "${dep}")
+            endforeach()
+        endif()
+        list(APPEND M3E_PARTS "${part}")
+        set_property(GLOBAL PROPERTY M3E_PART_${part}_DEPENDS "${deps}")
+    endforeach()
+endif()
+set_property(GLOBAL PROPERTY M3E_PARTS "${M3E_PARTS}")
+
+# m3e_part(<name> [QML dateien…] [SOURCES dateien…])
+# Meldet die Qt-Dateien eines Teils an (aus teile/<name>/teil.cmake; Pfade relativ zu diesem Ordner).
 function(m3e_part name)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "QML;SOURCES;DEPENDS")
-    get_property(known GLOBAL PROPERTY M3E_PARTS)
-    if(name IN_LIST known)
-        message(FATAL_ERROR "M3E: Teil „${name}“ ist doppelt angemeldet")
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "QML;SOURCES")
+    cmake_path(GET CMAKE_CURRENT_LIST_DIR FILENAME folder)
+    if(NOT name STREQUAL folder)
+        message(FATAL_ERROR "M3E: teile/${folder}/teil.cmake meldet „${name}“ an – Name und Ordner müssen gleich sein")
     endif()
     list(TRANSFORM ARG_QML PREPEND "${CMAKE_CURRENT_LIST_DIR}/")
     list(TRANSFORM ARG_SOURCES PREPEND "${CMAKE_CURRENT_LIST_DIR}/")
-    set_property(GLOBAL APPEND PROPERTY M3E_PARTS "${name}")
+    set_property(GLOBAL APPEND PROPERTY M3E_REGISTERED "${name}")
     set_property(GLOBAL PROPERTY M3E_PART_${name}_QML "${ARG_QML}")
     set_property(GLOBAL PROPERTY M3E_PART_${name}_SOURCES "${ARG_SOURCES}")
-    set_property(GLOBAL PROPERTY M3E_PART_${name}_DEPENDS "${ARG_DEPENDS}")
 endfunction()
 
-# Jeder Teil liegt in modul/teile/<name>/ und meldet sich in seiner teil.cmake an.
 file(GLOB M3E_PART_FILES CONFIGURE_DEPENDS "${M3E_DIR}/teile/*/teil.cmake")
 foreach(part_file IN LISTS M3E_PART_FILES)
     include("${part_file}")
+endforeach()
+
+# Ordner und Features müssen zusammenpassen: jeder Teil hat beides, und Teile brauchen nur Teile.
+get_property(registered GLOBAL PROPERTY M3E_REGISTERED)
+foreach(part IN LISTS registered)
+    if(NOT part IN_LIST M3E_PARTS)
+        message(FATAL_ERROR "M3E: Teil „${part}“ hat kein Feature in modul/native/Cargo.toml")
+    endif()
+endforeach()
+foreach(part IN LISTS M3E_PARTS)
+    if(NOT part IN_LIST registered)
+        message(FATAL_ERROR "M3E: Feature „${part}“ hat keinen Ordner modul/teile/${part}/ mit teil.cmake")
+    endif()
+    get_property(deps GLOBAL PROPERTY M3E_PART_${part}_DEPENDS)
+    foreach(dep IN LISTS deps)
+        if(NOT dep IN_LIST M3E_PARTS)
+            message(FATAL_ERROR "M3E: Teil „${part}“ braucht „${dep}“ – das ist kein Teil")
+        endif()
+    endforeach()
 endforeach()
 
 # ── Teile auswählen ──
