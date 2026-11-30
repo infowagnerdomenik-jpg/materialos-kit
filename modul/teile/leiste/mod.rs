@@ -7,16 +7,16 @@
 
 use std::path::PathBuf;
 
-/// Höhe der Leiste in Pixeln. Vorläufig: kleine M3-App-Leiste (64 dp).
-pub const HEIGHT: f64 = 64.0;
+/// Höhe der Leiste in Pixeln – flach wie die Leiste eines Browsers. Vorläufig.
+pub const HEIGHT: f64 = 40.0;
 /// Kantenlänge eines Knopfs in Pixeln (Klickfläche und Hover-Kreis). Vorläufig.
 pub const BUTTON_SIZE: f64 = 32.0;
 /// Größe des Symbols in einem Knopf (px). Vorläufig.
 pub const ICON_SIZE: f64 = 18.0;
 /// Abstand zwischen zwei Knöpfen (px). Vorläufig.
 pub const BUTTON_SPACING: f64 = 4.0;
-/// Abstand der äußeren Knöpfe zum Rand in Pixeln. Vorläufig.
-pub const EDGE_PADDING: f64 = 12.0;
+/// Abstand der äußeren Knöpfe zum Rand in Pixeln: so viel wie über und unter einem Knopf. Vorläufig.
+pub const EDGE_PADDING: f64 = (HEIGHT - BUTTON_SIZE) / 2.0;
 
 // ── Zustände eines Knopfs ──
 
