@@ -1,0 +1,4 @@
+leiste.minimize = Умањи
+leiste.maximize = Увећај
+leiste.restore = Врати
+leiste.close = Затвори

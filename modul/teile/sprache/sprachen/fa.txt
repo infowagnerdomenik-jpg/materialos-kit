@@ -1,0 +1,2 @@
+@name = فارسی
+@rtl = true

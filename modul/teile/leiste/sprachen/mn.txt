@@ -1,0 +1,4 @@
+leiste.minimize = Багасгах
+leiste.maximize = Томруулах
+leiste.restore = Сэргээх
+leiste.close = Хаах

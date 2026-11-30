@@ -1,0 +1,4 @@
+leiste.minimize = បង្រួម
+leiste.maximize = ពង្រីក
+leiste.restore = ស្ដារ
+leiste.close = បិទ

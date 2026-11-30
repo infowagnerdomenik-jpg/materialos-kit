@@ -1,0 +1,4 @@
+leiste.minimize = ჩაკეცვა
+leiste.maximize = გაშლა
+leiste.restore = აღდგენა
+leiste.close = დახურვა

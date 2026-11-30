@@ -1,0 +1,4 @@
+leiste.minimize = Yigʻish
+leiste.maximize = Yoyish
+leiste.restore = Tiklash
+leiste.close = Yopish

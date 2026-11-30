@@ -1,0 +1,4 @@
+leiste.minimize = Thu nhỏ
+leiste.maximize = Phóng to
+leiste.restore = Khôi phục
+leiste.close = Đóng

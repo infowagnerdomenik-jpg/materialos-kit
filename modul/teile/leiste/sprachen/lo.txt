@@ -1,0 +1,4 @@
+leiste.minimize = ຫຍໍ້ລົງ
+leiste.maximize = ຂະຫຍາຍ
+leiste.restore = ກູ້ຄືນ
+leiste.close = ປິດ

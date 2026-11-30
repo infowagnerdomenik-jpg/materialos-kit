@@ -1,0 +1,4 @@
+leiste.minimize = አሳንስ
+leiste.maximize = አስፋ
+leiste.restore = ወደነበረበት መልስ
+leiste.close = ዝጋ

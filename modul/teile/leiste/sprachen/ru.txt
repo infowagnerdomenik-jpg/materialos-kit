@@ -1,0 +1,4 @@
+leiste.minimize = Свернуть
+leiste.maximize = Развернуть
+leiste.restore = Восстановить
+leiste.close = Закрыть

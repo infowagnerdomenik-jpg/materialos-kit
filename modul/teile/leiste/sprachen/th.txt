@@ -1,0 +1,4 @@
+leiste.minimize = ย่อเล็กสุด
+leiste.maximize = ขยายใหญ่สุด
+leiste.restore = คืนค่า
+leiste.close = ปิด

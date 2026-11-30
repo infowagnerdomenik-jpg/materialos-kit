@@ -1,0 +1,4 @@
+leiste.minimize = Ծալել
+leiste.maximize = Ծավալել
+leiste.restore = Վերականգնել
+leiste.close = Փակել

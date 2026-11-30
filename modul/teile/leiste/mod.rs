@@ -9,10 +9,34 @@ use std::path::PathBuf;
 
 /// Höhe der Leiste in Pixeln. Vorläufig: kleine M3-App-Leiste (64 dp).
 pub const HEIGHT: f64 = 64.0;
-/// Kantenlänge eines Knopfs (Klickfläche) in Pixeln. Vorläufig: M3-Icon-Button (40 dp).
-pub const BUTTON_SIZE: f64 = 40.0;
+/// Kantenlänge eines Knopfs in Pixeln (Klickfläche und Hover-Kreis). Vorläufig.
+pub const BUTTON_SIZE: f64 = 32.0;
+/// Größe des Symbols in einem Knopf (px). Vorläufig.
+pub const ICON_SIZE: f64 = 18.0;
+/// Abstand zwischen zwei Knöpfen (px). Vorläufig.
+pub const BUTTON_SPACING: f64 = 4.0;
 /// Abstand der äußeren Knöpfe zum Rand in Pixeln. Vorläufig.
-pub const EDGE_PADDING: f64 = 8.0;
+pub const EDGE_PADDING: f64 = 12.0;
+
+// ── Zustände eines Knopfs ──
+
+/// Farbe des Hover-Kreises und der Symbole – vorläufig (M3-Grundschema hell: on-surface), bis das
+/// Farbsystem der Bibliothek kommt.
+pub const CONTENT_COLOR: u32 = 0xFF1D_1B20;
+/// Deckkraft des Kreises (M3-Zustandsebene): Zeiger darüber, gedrückt.
+pub const HOVER_OPACITY: f64 = 0.08;
+pub const PRESSED_OPACITY: f64 = 0.10;
+
+/// Deckkraft des Kreises eines Knopfs.
+pub fn state_opacity(hovered: bool, pressed: bool) -> f64 {
+    if pressed {
+        PRESSED_OPACITY
+    } else if hovered {
+        HOVER_OPACITY
+    } else {
+        0.0
+    }
+}
 
 // ── Fensterknöpfe ──
 
@@ -41,6 +65,16 @@ impl WindowButton {
             Self::Maximize if maximized => "filter_none",
             Self::Maximize => "crop_square",
             Self::Close => "close",
+        }
+    }
+
+    /// Schlüssel des Texts (Hinweis und Bedienungshilfen) in `sprachen/<tag>.txt`.
+    pub fn text_key(self, maximized: bool) -> &'static str {
+        match self {
+            Self::Minimize => "leiste.minimize",
+            Self::Maximize if maximized => "leiste.restore",
+            Self::Maximize => "leiste.maximize",
+            Self::Close => "leiste.close",
         }
     }
 }
@@ -141,19 +175,29 @@ fn kwinrc_path() -> Option<PathBuf> {
 
 // ── C-Schnittstelle ──
 
-#[unsafe(no_mangle)]
-pub extern "C" fn m3e_title_bar_height() -> f64 {
-    HEIGHT
+/// Maße der Leiste in Pixeln.
+#[repr(C)]
+pub struct Metrics {
+    pub height: f64,
+    pub button_size: f64,
+    pub icon_size: f64,
+    pub button_spacing: f64,
+    pub edge_padding: f64,
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn m3e_title_bar_button_size() -> f64 {
-    BUTTON_SIZE
+pub extern "C" fn m3e_title_bar_metrics() -> Metrics {
+    Metrics { height: HEIGHT, button_size: BUTTON_SIZE, icon_size: ICON_SIZE, button_spacing: BUTTON_SPACING, edge_padding: EDGE_PADDING }
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn m3e_title_bar_edge_padding() -> f64 {
-    EDGE_PADDING
+pub extern "C" fn m3e_title_bar_content_color() -> u32 {
+    CONTENT_COLOR
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn m3e_title_bar_state_opacity(hovered: bool, pressed: bool) -> f64 {
+    state_opacity(hovered, pressed)
 }
 
 /// Fensterknöpfe für die Brücke: je Seite bis zu drei (Werte von `WindowButton`).
@@ -189,9 +233,22 @@ pub unsafe extern "C" fn m3e_title_bar_window_buttons(rtl: bool, out: *mut Windo
 /// `len` ist gültig.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn m3e_title_bar_button_icon(button: u32, maximized: bool, len: *mut usize) -> *const u8 {
-    let icon = WindowButton::from_index(button).map_or("", |b| b.icon(maximized));
-    unsafe { *len = icon.len() };
-    icon.as_ptr()
+    unsafe { static_str(WindowButton::from_index(button).map_or("", |b| b.icon(maximized)), len) }
+}
+
+/// Textschlüssel eines Fensterknopfs (wie `m3e_title_bar_button_icon`).
+///
+/// # Safety
+/// `len` ist gültig.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn m3e_title_bar_button_text_key(button: u32, maximized: bool, len: *mut usize) -> *const u8 {
+    unsafe { static_str(WindowButton::from_index(button).map_or("", |b| b.text_key(maximized)), len) }
+}
+
+/// Fester Text für die Brücke: Zeiger, Länge nach `len`.
+unsafe fn static_str(text: &'static str, len: *mut usize) -> *const u8 {
+    unsafe { *len = text.len() };
+    text.as_ptr()
 }
 
 #[cfg(test)]
@@ -237,6 +294,25 @@ mod tests {
         announced.sort_unstable();
         expected.sort_unstable();
         assert_eq!(announced, expected);
+    }
+
+    #[test]
+    fn texte_in_sprachdatei() {
+        let english = include_str!("sprachen/en.txt");
+        for b in [Minimize, Maximize, Close] {
+            for m in [false, true] {
+                let key = b.text_key(m);
+                assert!(english.lines().any(|l| l.split('=').next().map(str::trim) == Some(key)), "{key} fehlt in en.txt");
+            }
+        }
+    }
+
+    #[test]
+    fn zustand() {
+        assert_eq!(state_opacity(false, false), 0.0);
+        assert_eq!(state_opacity(true, false), HOVER_OPACITY);
+        assert_eq!(state_opacity(true, true), PRESSED_OPACITY);
+        assert_eq!(Maximize.text_key(true), "leiste.restore");
     }
 
     #[test]

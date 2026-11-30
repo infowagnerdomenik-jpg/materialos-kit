@@ -1,0 +1,4 @@
+leiste.minimize = Minimizo
+leiste.maximize = Maksimizo
+leiste.restore = Rikthe
+leiste.close = Mbyll

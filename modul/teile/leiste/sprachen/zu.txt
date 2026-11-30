@@ -1,0 +1,4 @@
+leiste.minimize = Nciphisa
+leiste.maximize = Khulisa
+leiste.restore = Buyisela
+leiste.close = Vala

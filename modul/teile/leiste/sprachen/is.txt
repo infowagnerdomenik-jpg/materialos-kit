@@ -1,0 +1,4 @@
+leiste.minimize = Lágmarka
+leiste.maximize = Hámarka
+leiste.restore = Endurheimta
+leiste.close = Loka

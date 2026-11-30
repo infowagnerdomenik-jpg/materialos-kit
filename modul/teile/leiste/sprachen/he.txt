@@ -1,0 +1,4 @@
+leiste.minimize = מזעור
+leiste.maximize = הגדלה
+leiste.restore = שחזור
+leiste.close = סגירה

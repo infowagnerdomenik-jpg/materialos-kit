@@ -1,0 +1,4 @@
+leiste.minimize = Minimera
+leiste.maximize = Maximera
+leiste.restore = Återställ
+leiste.close = Stäng

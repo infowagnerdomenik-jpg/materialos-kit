@@ -1,0 +1,2 @@
+@name = اردو
+@rtl = true

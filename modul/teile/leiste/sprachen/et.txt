@@ -1,0 +1,4 @@
+leiste.minimize = Minimeeri
+leiste.maximize = Maksimeeri
+leiste.restore = Taasta
+leiste.close = Sule

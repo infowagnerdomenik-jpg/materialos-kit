@@ -1,0 +1,4 @@
+leiste.minimize = ချုံ့ရန်
+leiste.maximize = ချဲ့ရန်
+leiste.restore = ပြန်ထားရန်
+leiste.close = ပိတ်ရန်

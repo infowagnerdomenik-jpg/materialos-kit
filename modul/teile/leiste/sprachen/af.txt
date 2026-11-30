@@ -1,0 +1,4 @@
+leiste.minimize = Minimeer
+leiste.maximize = Maksimeer
+leiste.restore = Herstel
+leiste.close = Maak toe

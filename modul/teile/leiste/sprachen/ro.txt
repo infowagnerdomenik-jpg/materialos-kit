@@ -1,0 +1,4 @@
+leiste.minimize = Minimizează
+leiste.maximize = Maximizează
+leiste.restore = Restabilește
+leiste.close = Închide

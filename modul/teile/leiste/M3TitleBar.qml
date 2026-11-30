@@ -1,7 +1,8 @@
 // Leiste: die eigene Fensterleiste oben im Standardlayout. Jede App hat ihre Leiste in einer eigenen Datei
 // (z. B. app/Leiste.qml) und setzt sie ins Fenster (M3Window.titleBar).
 //
-// Bisher: Höhe, Verschieben (ziehen), vergrößern/wiederherstellen (doppelt klicken) und die Fensterknöpfe.
+// Bisher: Höhe, Verschieben (ziehen), vergrößern/wiederherstellen (doppelt klicken) und die Fensterknöpfe
+// (mit Hover-Kreis, Hinweis und Namen für Bedienungshilfen in 80 Sprachen).
 // Welche Knöpfe auf welcher Seite stehen, entscheidet Rust (mod.rs) – nach System, Systemeinstellung und
 // Schreibrichtung; auf Android gibt es keine. Knöpfe und Menüs der App folgen.
 
@@ -14,6 +15,7 @@ Item {
     readonly property bool maximized: bar.window !== null
                                       && (bar.window.visibility === Window.Maximized
                                           || bar.window.visibility === Window.FullScreen)
+    // Schreibrichtung der Sprache (der Teil „sprache“ setzt sie beim Start)
     readonly property bool rtl: Qt.application.layoutDirection === Qt.RightToLeft
 
     function windowAction(kind: int) {
@@ -48,6 +50,7 @@ Item {
     }
 
     Row {
+        spacing: M3TitleBarBridge.buttonSpacing
         anchors.left: parent.left
         anchors.leftMargin: M3TitleBarBridge.edgePadding
         anchors.verticalCenter: parent.verticalCenter
@@ -64,6 +67,7 @@ Item {
     }
 
     Row {
+        spacing: M3TitleBarBridge.buttonSpacing
         anchors.right: parent.right
         anchors.rightMargin: M3TitleBarBridge.edgePadding
         anchors.verticalCenter: parent.verticalCenter

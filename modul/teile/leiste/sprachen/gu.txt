@@ -1,0 +1,4 @@
+leiste.minimize = નાનું કરો
+leiste.maximize = મોટું કરો
+leiste.restore = પુનઃસ્થાપિત કરો
+leiste.close = બંધ કરો

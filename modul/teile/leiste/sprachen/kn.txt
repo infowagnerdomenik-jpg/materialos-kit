@@ -1,0 +1,4 @@
+leiste.minimize = ಕಿರಿದುಗೊಳಿಸಿ
+leiste.maximize = ಹಿರಿದುಗೊಳಿಸಿ
+leiste.restore = ಮರುಸ್ಥಾಪಿಸಿ
+leiste.close = ಮುಚ್ಚಿ

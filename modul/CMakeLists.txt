@@ -44,12 +44,13 @@ if(feature_count GREATER 0)
 endif()
 set_property(GLOBAL PROPERTY M3E_PARTS "${M3E_PARTS}")
 
-# m3e_part(<name> [QML dateien…] [SOURCES dateien…] [RESOURCES dateien…] [SYMBOLS namen…])
+# m3e_part(<name> [QML dateien…] [SOURCES dateien…] [RESOURCES dateien…] [SYMBOLS namen…] [QT module…])
 # Meldet einen Teil an (aus teile/<name>/teil.cmake; Pfade relativ zu diesem Ordner):
 # QML-Dateien (mit `pragma Singleton` als Singleton), Brücken-Dateien (C++), sonstige Dateien (z. B. eine
-# Schrift) und die Symbole, die der Teil selbst zeichnet.
+# Schrift), die Symbole, die der Teil selbst zeichnet, und Qt-Module, die seine Brücke braucht (z. B. Quick).
+# Texte: liegt im Ordner des Teils ein Ordner `sprachen/`, gehören sie dazu (Schlüssel `<name>.…`).
 function(m3e_part name)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "QML;SOURCES;RESOURCES;SYMBOLS")
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "QML;SOURCES;RESOURCES;SYMBOLS;QT")
     cmake_path(GET CMAKE_CURRENT_LIST_DIR FILENAME folder)
     if(NOT name STREQUAL folder)
         message(FATAL_ERROR "M3E: teile/${folder}/teil.cmake meldet „${name}“ an – Name und Ordner müssen gleich sein")
@@ -65,6 +66,11 @@ function(m3e_part name)
     set_property(GLOBAL PROPERTY M3E_PART_${name}_SOURCES "${ARG_SOURCES}")
     set_property(GLOBAL PROPERTY M3E_PART_${name}_RESOURCES "${ARG_RESOURCES}")
     set_property(GLOBAL PROPERTY M3E_PART_${name}_SYMBOLS "${ARG_SYMBOLS}")
+    set_property(GLOBAL PROPERTY M3E_PART_${name}_QT "${ARG_QT}")
+    # (Beim Teil „sprache“ selbst ist sprachen/ die Liste der Sprachen, keine Texte.)
+    if(IS_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/sprachen" AND NOT name STREQUAL "sprache")
+        set_property(GLOBAL PROPERTY M3E_PART_${name}_LANGUAGES "${CMAKE_CURRENT_LIST_DIR}/sprachen")
+    endif()
 endfunction()
 
 file(GLOB M3E_PART_FILES CONFIGURE_DEPENDS "${M3E_DIR}/teile/*/teil.cmake")
@@ -113,13 +119,14 @@ function(_m3e_resolve out)
     set(${out} "${resolved}" PARENT_SCOPE)
 endfunction()
 
-# m3e_use(<ziel> RUST_CRATE <ordner> RUST_LIB <name> PARTS [teile…] [SYMBOLS namen…])
+# m3e_use(<ziel> RUST_CRATE <ordner> RUST_LIB <name> PARTS [teile…] [SYMBOLS namen…] [LANGUAGES <ordner>])
 # Baut das Modul in die App <ziel> ein:
 # * Rust: die App-Kiste in <ordner> mit den Features der gewählten Teile (m3e/<teil>) → lib<name>.a
 # * Qt: ein QML-Modul „M3E“ nur aus den Dateien der gewählten Teile (entfällt, wenn sie keine haben)
 # * Symbole: nur die, die die App (SYMBOLS) und ihre Teile anmelden
+# * Texte: die der gewählten Teile und der App (LANGUAGES: Ordner mit <tag>.txt, Schlüssel `app.…`)
 function(m3e_use target)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "RUST_CRATE;RUST_LIB" "PARTS;SYMBOLS")
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "RUST_CRATE;RUST_LIB;LANGUAGES" "PARTS;SYMBOLS")
     if(NOT ARG_RUST_CRATE OR NOT ARG_RUST_LIB)
         message(FATAL_ERROR "M3E: m3e_use(${target}) braucht RUST_CRATE und RUST_LIB")
     endif()
@@ -138,6 +145,28 @@ function(m3e_use target)
     endif()
     list(JOIN symbols "," symbols_env)
 
+    set(languages "")
+    foreach(part IN LISTS parts)
+        get_property(dir GLOBAL PROPERTY M3E_PART_${part}_LANGUAGES)
+        if(dir)
+            list(APPEND languages "${part}=${dir}")
+        endif()
+    endforeach()
+    if(ARG_LANGUAGES)
+        cmake_path(ABSOLUTE_PATH ARG_LANGUAGES BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE dir)
+        list(APPEND languages "app=${dir}")
+    endif()
+    if(languages AND NOT "sprache" IN_LIST parts)
+        message(FATAL_ERROR "M3E: ${target} hat Texte (${languages}), wählt aber den Teil „sprache“ nicht")
+    endif()
+    list(JOIN languages "|" languages_env)
+    set(language_files "")
+    foreach(item IN LISTS languages)
+        string(REGEX REPLACE "^[^=]*=" "" dir "${item}")
+        file(GLOB files CONFIGURE_DEPENDS "${dir}/*.txt")
+        list(APPEND language_files ${files})
+    endforeach()
+
     # Rust
     cmake_path(ABSOLUTE_PATH ARG_RUST_CRATE BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE crate)
     set(cargo_dir "${CMAKE_CURRENT_BINARY_DIR}/${target}_cargo")
@@ -148,8 +177,9 @@ function(m3e_use target)
     add_custom_command(
         OUTPUT "${rust_lib}"
         COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${cargo_dir} M3E_SYMBOLS=${symbols_env}
+                "M3E_LANGUAGES=${languages_env}"
                 ${CARGO} build --release --manifest-path "${crate}/Cargo.toml" --features "${features}"
-        DEPENDS ${rust_sources} "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml" "${M3E_DIR}/native/build.rs"
+        DEPENDS ${rust_sources} ${language_files} "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml" "${M3E_DIR}/native/build.rs"
         COMMENT "Rust bauen (${target}, Teile: ${parts}; Symbole: ${symbols})"
         VERBATIM)
     add_custom_target(${target}_rust DEPENDS "${rust_lib}")
@@ -197,6 +227,13 @@ function(m3e_use target)
         endif()
     endforeach()
 
+    set(qt_modules "")
+    foreach(part IN LISTS parts)
+        get_property(modules GLOBAL PROPERTY M3E_PART_${part}_QT)
+        list(APPEND qt_modules ${modules})
+    endforeach()
+    list(REMOVE_DUPLICATES qt_modules)
+
     qt_add_library(${target}_m3e STATIC)
     qt_add_qml_module(${target}_m3e
         URI M3E
@@ -215,5 +252,10 @@ function(m3e_use target)
     list(REMOVE_DUPLICATES include_dirs)
     target_include_directories(${target}_m3e PRIVATE ${include_dirs})
     target_link_libraries(${target}_m3e PRIVATE ${target}_native)
+    if(qt_modules)
+        find_package(Qt6 REQUIRED COMPONENTS ${qt_modules})
+        list(TRANSFORM qt_modules PREPEND "Qt6::")
+        target_link_libraries(${target}_m3e PRIVATE ${qt_modules})
+    endif()
     target_link_libraries(${target} PRIVATE ${target}_m3eplugin)
 endfunction()

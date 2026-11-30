@@ -1,0 +1,4 @@
+leiste.minimize = சிறிதாக்கு
+leiste.maximize = பெரிதாக்கு
+leiste.restore = மீட்டமை
+leiste.close = மூடு

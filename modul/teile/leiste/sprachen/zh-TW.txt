@@ -1,0 +1,4 @@
+leiste.minimize = 最小化
+leiste.maximize = 最大化
+leiste.restore = 還原
+leiste.close = 關閉

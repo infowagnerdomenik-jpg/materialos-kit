@@ -1,0 +1,4 @@
+leiste.minimize = Згорнути
+leiste.maximize = Розгорнути
+leiste.restore = Відновити
+leiste.close = Закрити

@@ -1,26 +1,13 @@
-// Ein Fensterknopf der Leiste (verkleinern, vergrößern/wiederherstellen, schließen). Was er tut, entscheidet
-// die Leiste; hier nur Fläche und Symbol. Aussehen (Zustände, Farben) folgt.
+// Ein Fensterknopf der Leiste (verkleinern, vergrößern/wiederherstellen, schließen): Symbol und Text
+// kommen aus Rust; was er tut, entscheidet die Leiste.
 
 import QtQuick
 
-Item {
-    id: button
-
+M3TitleBarButton {
     /// Wert von M3TitleBarBridge.WindowButton.
     property int kind
     property bool maximized: false
 
-    signal activated()
-
-    width: M3TitleBarBridge.buttonSize
-    height: M3TitleBarBridge.buttonSize
-
-    M3Icon {
-        anchors.centerIn: parent
-        name: M3TitleBarBridge.buttonIcon(button.kind, button.maximized)
-    }
-
-    TapHandler {
-        onTapped: button.activated()
-    }
+    icon: M3TitleBarBridge.buttonIcon(kind, maximized)
+    text: qsTr(M3TitleBarBridge.buttonTextKey(kind, maximized))
 }

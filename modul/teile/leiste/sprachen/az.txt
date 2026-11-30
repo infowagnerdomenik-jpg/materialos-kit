@@ -1,0 +1,4 @@
+leiste.minimize = Kiçilt
+leiste.maximize = Böyüt
+leiste.restore = Bərpa et
+leiste.close = Bağla

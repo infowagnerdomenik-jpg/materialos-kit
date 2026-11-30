@@ -11,6 +11,8 @@ publish = false
 # (modul/CMakeLists.txt, m3e_use) – Abgeschaltetes wird gar nicht erst übersetzt.
 [features]
 fenster = ["leiste"]
-leiste = ["symbole"]
+hinweis = ["schrift"]
+leiste = ["hinweis", "sprache", "symbole"]
 schrift = []
+sprache = []
 symbole = []

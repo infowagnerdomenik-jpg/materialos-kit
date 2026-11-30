@@ -1,0 +1,4 @@
+leiste.minimize = Minimalizuj
+leiste.maximize = Maksymalizuj
+leiste.restore = Przywróć
+leiste.close = Zamknij

@@ -1,0 +1,4 @@
+leiste.minimize = تصغير
+leiste.maximize = تكبير
+leiste.restore = استعادة
+leiste.close = إغلاق

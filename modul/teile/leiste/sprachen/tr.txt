@@ -1,0 +1,4 @@
+leiste.minimize = Simge durumuna küçült
+leiste.maximize = Ekranı kapla
+leiste.restore = Önceki boyut
+leiste.close = Kapat
