@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "baukasten-app"
+name = "catalog-app"
 version = "0.1.0"
 dependencies = [
  "m3e",

@@ -1,6 +1,6 @@
 [package]
-name = "baukasten-app"
-description = "Rust side of the Baukasten app"
+name = "catalog-app"
+description = "Rust side of the catalog app"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
@@ -9,7 +9,7 @@ publish = false
 # The app is the only static library in the program (one Rust runtime). It pulls in the library as an
 # ordinary dependency; the library's parts are switched on by the build (m3e_use), not by this file.
 [lib]
-name = "baukasten_app"
+name = "catalog_app"
 crate-type = ["staticlib"]
 path = "src/lib.rs"
 

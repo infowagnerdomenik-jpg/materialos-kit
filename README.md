@@ -1,8 +1,8 @@
-# MaterialOS Baukasten
+# MaterialOS Kit
 
 Deutsch: [README.de.md](README.de.md)
 
-The **M3E** library (Material 3 Expressive) for all MaterialOS apps – and the app it is developed in.
+The **M3E** library (Material 3 Expressive) for all MaterialOS apps – and the catalog app it is developed in.
 Only Rust and Qt: C++ only where Qt strictly requires it, and then as little as possible.
 
 **Platforms:** Linux, Windows, Android 14+ (API level 34). Older Android versions are not supported.
@@ -23,7 +23,7 @@ library/              the M3E library
     icons/            M3Icon: Material Symbols Rounded (8608 original SVGs, outlined + filled,
                       Apache 2.0) – only registered icons go into the program
     typography/       M3Font: Google Sans Flex (SIL OFL 1.1)
-app/                  the Baukasten app
+app/                  the catalog app
   CMakeLists.txt      names the parts (m3e_use … PARTS), its own icons (ICONS) and its own texts
                       (LANGUAGES: directory with <tag>.txt, keys app.…) the app needs
   native/             Rust side of the app (the only static Rust library in the program)
@@ -55,5 +55,5 @@ The app names its parts in **one** place (`m3e_use` in `app/CMakeLists.txt`). Th
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.1/gcc_64
 cmake --build build
-build/app/baukasten
+build/app/catalog
 ```
