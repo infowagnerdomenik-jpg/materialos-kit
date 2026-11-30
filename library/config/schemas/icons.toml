@@ -1,0 +1,9 @@
+# Schema of app/config/icons.toml: icons the app draws itself (parts register their own icons).
+
+[icons]
+type = "list"
+item = "string"
+check = "icon"
+default = []
+doc.en = "Material Symbols the app uses itself, named as by Google (e.g. history, more_vert). Only registered icons go into the program."
+doc.de = "Material Symbols, die die App selbst nutzt, benannt wie bei Google (z. B. history, more_vert). Nur angemeldete Symbole kommen ins Programm."

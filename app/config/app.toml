@@ -1,0 +1,5 @@
+# Who the app is. Schema and documentation: library/config/schemas/app.toml
+
+id = "de.materialos.kit.Catalog"
+name = "Catalog"
+version = "0.1.0"

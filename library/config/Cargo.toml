@@ -1,0 +1,11 @@
+[package]
+name = "m3e-config"
+description = "Reads and checks the configuration of a MaterialOS app (TOML) against the schemas of the M3E library"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "m3e-config"
+path = "src/main.rs"

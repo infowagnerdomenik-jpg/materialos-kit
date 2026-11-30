@@ -19,6 +19,7 @@ Window {
                                         || window.visibility === Window.FullScreen
     readonly property real cornerRadius: M3WindowBridge.cornerRadius(window.fillsScreen)
 
+    title: M3App.name
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint

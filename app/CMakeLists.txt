@@ -10,9 +10,8 @@ qt_add_qml_module(catalog
 )
 target_link_libraries(catalog PRIVATE Qt6::Gui Qt6::Qml)
 
-# The one place where the app names the parts of the library it uses.
+# Builds the library into the app. What the app uses is set in config/ (see library/config/schemas/).
 m3e_use(catalog
     RUST_CRATE native
     RUST_LIB catalog_app
-    PARTS window typography
 )

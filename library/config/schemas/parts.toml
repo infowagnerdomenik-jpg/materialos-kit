@@ -1,0 +1,9 @@
+# Schema of app/config/parts.toml: which parts of the library the app uses.
+
+[parts]
+type = "list"
+item = "string"
+check = "part"
+required = true
+doc.en = "Parts of the library the app uses. Parts they depend on are added automatically; only these go into the program."
+doc.de = "Teile der Bibliothek, die die App nutzt. Teile, die sie brauchen, kommen von selbst dazu; nur diese kommen ins Programm."

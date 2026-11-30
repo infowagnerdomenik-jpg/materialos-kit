@@ -10,9 +10,10 @@ publish = false
 # its list (`part = ["other_part"]`). Which features are on is decided by the app's build
 # (library/CMakeLists.txt, m3e_use) – anything switched off is not even compiled.
 [features]
+app = []
 icons = []
 language = []
 title_bar = ["icons", "language", "tooltip"]
 tooltip = ["typography"]
 typography = []
-window = ["title_bar"]
+window = ["app", "title_bar"]

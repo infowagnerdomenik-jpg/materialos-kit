@@ -120,21 +120,60 @@ function(_m3e_resolve out)
     set(${out} "${resolved}" PARENT_SCOPE)
 endfunction()
 
-# m3e_use(<target> RUST_CRATE <dir> RUST_LIB <name> PARTS [parts…] [ICONS names…] [LANGUAGES <dir>])
-# Builds the library into the app <target>:
+# ── The configuration tool ──
+#
+# m3e-config reads the app's configuration (config/*.toml), checks it against the schemas in
+# library/config/schemas/ and writes what the build needs. It is built once per build directory.
+
+function(_m3e_config target config_dir out_dir)
+    set(tool_dir "${CMAKE_BINARY_DIR}/m3e-config")
+    execute_process(
+        COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${tool_dir}
+                ${CARGO} build --release --quiet --manifest-path "${M3E_DIR}/config/Cargo.toml"
+        RESULT_VARIABLE result
+        ERROR_VARIABLE error)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "M3E: building m3e-config failed:\n${error}")
+    endif()
+    execute_process(
+        COMMAND "${tool_dir}/release/m3e-config${CMAKE_EXECUTABLE_SUFFIX}" "${config_dir}" "${M3E_DIR}" "${out_dir}"
+        RESULT_VARIABLE result
+        ERROR_VARIABLE error)
+    if(NOT result EQUAL 0)
+        message(FATAL_ERROR "M3E: the configuration of ${target} has mistakes:\n${error}")
+    endif()
+    # configure again whenever the configuration, a schema or the tool changes
+    file(GLOB_RECURSE inputs CONFIGURE_DEPENDS "${config_dir}/*.toml" "${M3E_DIR}/config/schemas/*.toml" "${M3E_DIR}/config/src/*.rs")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${inputs} "${M3E_DIR}/config/Cargo.toml" "${M3E_DIR}/native/Cargo.toml")
+endfunction()
+
+# m3e_use(<target> RUST_CRATE <dir> RUST_LIB <name>)
+# Builds the library into the app <target>. Everything else comes from the app's configuration, by convention
+# next to its CMakeLists.txt:
+# * config/   – app details, parts, icons (TOML, checked against library/config/schemas/)
+# * languages/ – the app's own texts (<tag>.txt, keys `app.…`), if the app has any
+# From that:
 # * Rust: the app crate in <dir> with the features of the selected parts (m3e/<part>) → lib<name>.a
-# * Qt: a QML module "M3E" made only of the files of the selected parts (omitted if they have none)
-# * Icons: only those registered by the app (ICONS) and its parts
-# * Texts: those of the selected parts and of the app (LANGUAGES: directory with <tag>.txt, keys `app.…`)
+# * Qt: a QML module "M3E" made only of the files of the selected parts
+# * Icons: only those registered by the app and its parts
+# * Texts: only those of the selected parts and of the app
 function(m3e_use target)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "RUST_CRATE;RUST_LIB;LANGUAGES" "PARTS;ICONS")
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "RUST_CRATE;RUST_LIB" "")
     if(NOT ARG_RUST_CRATE OR NOT ARG_RUST_LIB)
         message(FATAL_ERROR "M3E: m3e_use(${target}) needs RUST_CRATE and RUST_LIB")
     endif()
-    _m3e_resolve(parts ${ARG_PARTS})
-    message(STATUS "M3E for ${target}: ${parts}")
+    if(ARG_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "M3E: m3e_use(${target}): unknown arguments ${ARG_UNPARSED_ARGUMENTS} – parts, icons and texts come from config/")
+    endif()
+    set(config_out "${CMAKE_CURRENT_BINARY_DIR}/${target}_config")
+    _m3e_config(${target} "${CMAKE_CURRENT_SOURCE_DIR}/config" "${config_out}")
+    include("${config_out}/config.cmake")
 
-    set(icons ${ARG_ICONS})
+    # every app has the part "app" (its id, name and version)
+    _m3e_resolve(parts app ${M3E_CONFIG_PARTS})
+    message(STATUS "M3E for ${target} (${M3E_CONFIG_APP_ID} ${M3E_CONFIG_APP_VERSION}): ${parts}")
+
+    set(icons ${M3E_CONFIG_ICONS})
     foreach(part IN LISTS parts)
         get_property(part_icons GLOBAL PROPERTY M3E_PART_${part}_ICONS)
         list(APPEND icons ${part_icons})
@@ -153,9 +192,8 @@ function(m3e_use target)
             list(APPEND languages "${part}=${dir}")
         endif()
     endforeach()
-    if(ARG_LANGUAGES)
-        cmake_path(ABSOLUTE_PATH ARG_LANGUAGES BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE dir)
-        list(APPEND languages "app=${dir}")
+    if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/languages")
+        list(APPEND languages "app=${CMAKE_CURRENT_SOURCE_DIR}/languages")
     endif()
     if(languages AND NOT "language" IN_LIST parts)
         message(FATAL_ERROR "M3E: ${target} has texts (${languages}) but does not select the part \"language\"")
@@ -178,9 +216,9 @@ function(m3e_use target)
     add_custom_command(
         OUTPUT "${rust_lib}"
         COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${cargo_dir} M3E_ICONS=${icons_env}
-                "M3E_LANGUAGES=${languages_env}"
+                "M3E_LANGUAGES=${languages_env}" "M3E_APP_RS=${config_out}/app.rs"
                 ${CARGO} build --release --manifest-path "${crate}/Cargo.toml" --features "${features}"
-        DEPENDS ${rust_sources} ${language_files} "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml" "${M3E_DIR}/native/build.rs"
+        DEPENDS ${rust_sources} ${language_files} "${config_out}/app.rs" "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml" "${M3E_DIR}/native/build.rs"
         COMMENT "Building Rust (${target}, parts: ${parts}; icons: ${icons})"
         VERBATIM)
     add_custom_target(${target}_rust DEPENDS "${rust_lib}")

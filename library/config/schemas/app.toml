@@ -1,0 +1,21 @@
+# Schema of app/config/app.toml: what the app says about itself.
+
+[id]
+type = "string"
+check = "app_id"
+required = true
+doc.en = "Unique id of the app in reverse domain notation, e.g. de.materialos.Calculator. Used as the Android package name and the Linux desktop file name."
+doc.de = "Eindeutige Kennung der App in umgekehrter Domain-Schreibweise, z. B. de.materialos.Calculator. Wird als Android-Paketname und als Name der Linux-Desktop-Datei verwendet."
+
+[name]
+type = "string"
+required = true
+doc.en = "Name of the app, shown in the window list and the system's app menus."
+doc.de = "Name der App, angezeigt in der Fensterliste und in den App-Menüs des Systems."
+
+[version]
+type = "string"
+check = "version"
+required = true
+doc.en = "Version of the app: major.minor.patch, e.g. 1.0.0."
+doc.de = "Version der App: Haupt.Neben.Fehler, z. B. 1.0.0."

@@ -6,6 +6,8 @@
 use std::path::Path;
 use std::{env, fs};
 
+#[path = "../parts/app/build_app.rs"]
+mod build_app;
 #[path = "../parts/icons/build_icons.rs"]
 mod build_icons;
 #[path = "../parts/language/build_languages.rs"]
@@ -16,6 +18,9 @@ fn main() {
     println!("cargo:rerun-if-changed={}", parts_dir.display());
     include_parts(&parts_dir);
 
+    if env::var_os("CARGO_FEATURE_APP").is_some() {
+        build_app::run();
+    }
     if env::var_os("CARGO_FEATURE_LANGUAGE").is_some() {
         build_languages::run(&parts_dir.join("language"));
     }
