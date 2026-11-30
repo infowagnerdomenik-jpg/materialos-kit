@@ -1,11 +1,28 @@
-// Brücke der Leiste: reicht Werte aus Rust (mod.rs) an QML weiter. Entscheidet nichts.
+// Brücke der Leiste: reicht Maße und Fensterknöpfe aus Rust (mod.rs) an QML weiter. Entscheidet nichts.
 
 #pragma once
 
 #include <QObject>
+#include <QString>
+#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
-extern "C" double m3e_title_bar_height();
+#include <cstddef>
+#include <cstdint>
+
+extern "C" {
+struct M3eWindowButtons {
+    uint32_t left[3];
+    uint32_t leftLen;
+    uint32_t right[3];
+    uint32_t rightLen;
+};
+double m3e_title_bar_height();
+double m3e_title_bar_button_size();
+double m3e_title_bar_edge_padding();
+void m3e_title_bar_window_buttons(bool rtl, M3eWindowButtons *out);
+const char *m3e_title_bar_button_icon(uint32_t button, bool maximized, std::size_t *len);
+}
 
 class TitleBarBridge : public QObject
 {
@@ -13,9 +30,41 @@ class TitleBarBridge : public QObject
     QML_NAMED_ELEMENT(M3TitleBarBridge)
     QML_SINGLETON
     Q_PROPERTY(double height READ height CONSTANT)
+    Q_PROPERTY(double buttonSize READ buttonSize CONSTANT)
+    Q_PROPERTY(double edgePadding READ edgePadding CONSTANT)
 
 public:
+    /// Gleiche Werte wie `WindowButton` in mod.rs.
+    enum WindowButton { Minimize, Maximize, Close };
+    Q_ENUM(WindowButton)
+
     using QObject::QObject;
 
     double height() const { return m3e_title_bar_height(); }
+    double buttonSize() const { return m3e_title_bar_button_size(); }
+    double edgePadding() const { return m3e_title_bar_edge_padding(); }
+
+    /// Fensterknöpfe links bzw. rechts, von links nach rechts.
+    Q_INVOKABLE QVariantList leftWindowButtons(bool rtl) const { return side(rtl, true); }
+    Q_INVOKABLE QVariantList rightWindowButtons(bool rtl) const { return side(rtl, false); }
+
+    Q_INVOKABLE QString buttonIcon(int button, bool maximized) const
+    {
+        std::size_t len = 0;
+        const char *icon = m3e_title_bar_button_icon(uint32_t(button), maximized, &len);
+        return QString::fromUtf8(icon, qsizetype(len));
+    }
+
+private:
+    QVariantList side(bool rtl, bool left) const
+    {
+        M3eWindowButtons buttons{};
+        m3e_title_bar_window_buttons(rtl, &buttons);
+        const uint32_t *list = left ? buttons.left : buttons.right;
+        const uint32_t len = left ? buttons.leftLen : buttons.rightLen;
+        QVariantList out;
+        for (uint32_t i = 0; i < len; ++i)
+            out.append(int(list[i]));
+        return out;
+    }
 };

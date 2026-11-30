@@ -10,9 +10,13 @@ modul/                das Modul M3E
                       build.rs bindet die mod.rs jedes Teils ein
   teile/<name>/       ein Teil komplett: mod.rs (Rust), Qt-Dateien (QML, Brücke), teil.cmake
     fenster/          Standardfenster M3Window: oben die Leiste, darunter die Hauptseite
-    leiste/           eigene Fensterleiste M3TitleBar (ersetzt die des Systems)
+    leiste/           eigene Fensterleiste M3TitleBar (ersetzt die des Systems): verschieben,
+                      Fensterknöpfe je nach System, Einstellung und Schreibrichtung
+    symbole/          M3Icon: Material Symbols Rounded (8608 Original-SVGs, umrandet + gefüllt,
+                      Apache 2.0) – ins Programm kommen nur angemeldete
+    schrift/          M3Font: Google Sans Flex (SIL OFL 1.1)
 app/                  die Baukasten-App
-  CMakeLists.txt      nennt die Teile, die die App braucht (m3e_use … PARTS)
+  CMakeLists.txt      nennt die Teile (m3e_use … PARTS) und eigene Symbole (SYMBOLS), die die App braucht
   native/             Rust-Teil der App (die einzige statische Rust-Bibliothek im Programm)
   main.cpp, Main.qml  Start; Fenster mit Leiste und Hauptseite
   Leiste.qml          die Leiste der App – hier wird sie eingestellt
@@ -26,6 +30,8 @@ Die App nennt ihre Teile an **einer** Stelle (`m3e_use` in `app/CMakeLists.txt`)
 
 - **Rust:** nur die Features dieser Teile (`--features m3e/<teil>`); alles andere wird nicht übersetzt.
 - **Qt:** ein QML-Modul `M3E` nur aus den Dateien dieser Teile.
+- **Symbole:** nur die, die die App (`SYMBOLS` in `m3e_use`) und ihre Teile (`SYMBOLS` in `teil.cmake`)
+  anmelden; ein unbekannter Name lässt den Build scheitern.
 - Teile, die ein gewählter Teil braucht (seine Liste in `modul/native/Cargo.toml`), kommen von selbst dazu.
 - Passen Ordner und Features nicht zusammen, bricht der Build mit einer Meldung ab. Dateinamen müssen über
   alle Teile eindeutig sein (Qt bindet Brücken-Dateien nur über den Namen ein).

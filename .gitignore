@@ -1,1 +1,3 @@
 build/
+# Das Modul ist eine Bibliothek: Versionen legt die App fest (app/native/Cargo.lock)
+modul/native/Cargo.lock

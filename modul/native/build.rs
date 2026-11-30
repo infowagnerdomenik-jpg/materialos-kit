@@ -1,14 +1,26 @@
-//! Bindet die Rust-Seite jedes Teils ein: `modul/teile/<name>/mod.rs` wird zum Modul `m3e::<name>`,
-//! übersetzt nur mit dem Feature gleichen Namens. So muss kein Teil von Hand in lib.rs eingetragen werden.
+//! Bauschritte des Moduls:
+//! * bindet die Rust-Seite jedes Teils ein: `modul/teile/<name>/mod.rs` wird zum Modul `m3e::<name>`,
+//!   übersetzt nur mit dem Feature gleichen Namens – so muss kein Teil von Hand in lib.rs stehen;
+//! * führt die Bauschritte der Teile aus, die einen haben (nur, wenn der Teil gewählt ist).
 
 use std::path::Path;
 use std::{env, fs};
 
+#[path = "../teile/symbole/build_symbols.rs"]
+mod build_symbols;
+
 fn main() {
     let parts_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../teile");
     println!("cargo:rerun-if-changed={}", parts_dir.display());
+    include_parts(&parts_dir);
 
-    let mut names: Vec<String> = fs::read_dir(&parts_dir)
+    if env::var_os("CARGO_FEATURE_SYMBOLE").is_some() {
+        build_symbols::run(&parts_dir.join("symbole"));
+    }
+}
+
+fn include_parts(parts_dir: &Path) {
+    let mut names: Vec<String> = fs::read_dir(parts_dir)
         .map(|entries| {
             entries
                 .filter_map(Result::ok)

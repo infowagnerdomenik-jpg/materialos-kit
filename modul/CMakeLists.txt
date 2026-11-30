@@ -44,10 +44,12 @@ if(feature_count GREATER 0)
 endif()
 set_property(GLOBAL PROPERTY M3E_PARTS "${M3E_PARTS}")
 
-# m3e_part(<name> [QML dateien…] [SOURCES dateien…])
-# Meldet die Qt-Dateien eines Teils an (aus teile/<name>/teil.cmake; Pfade relativ zu diesem Ordner).
+# m3e_part(<name> [QML dateien…] [SOURCES dateien…] [RESOURCES dateien…] [SYMBOLS namen…])
+# Meldet einen Teil an (aus teile/<name>/teil.cmake; Pfade relativ zu diesem Ordner):
+# QML-Dateien (mit `pragma Singleton` als Singleton), Brücken-Dateien (C++), sonstige Dateien (z. B. eine
+# Schrift) und die Symbole, die der Teil selbst zeichnet.
 function(m3e_part name)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "QML;SOURCES")
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "QML;SOURCES;RESOURCES;SYMBOLS")
     cmake_path(GET CMAKE_CURRENT_LIST_DIR FILENAME folder)
     if(NOT name STREQUAL folder)
         message(FATAL_ERROR "M3E: teile/${folder}/teil.cmake meldet „${name}“ an – Name und Ordner müssen gleich sein")
@@ -57,9 +59,12 @@ function(m3e_part name)
     endif()
     list(TRANSFORM ARG_QML PREPEND "${CMAKE_CURRENT_LIST_DIR}/")
     list(TRANSFORM ARG_SOURCES PREPEND "${CMAKE_CURRENT_LIST_DIR}/")
+    list(TRANSFORM ARG_RESOURCES PREPEND "${CMAKE_CURRENT_LIST_DIR}/")
     set_property(GLOBAL APPEND PROPERTY M3E_REGISTERED "${name}")
     set_property(GLOBAL PROPERTY M3E_PART_${name}_QML "${ARG_QML}")
     set_property(GLOBAL PROPERTY M3E_PART_${name}_SOURCES "${ARG_SOURCES}")
+    set_property(GLOBAL PROPERTY M3E_PART_${name}_RESOURCES "${ARG_RESOURCES}")
+    set_property(GLOBAL PROPERTY M3E_PART_${name}_SYMBOLS "${ARG_SYMBOLS}")
 endfunction()
 
 file(GLOB M3E_PART_FILES CONFIGURE_DEPENDS "${M3E_DIR}/teile/*/teil.cmake")
@@ -108,17 +113,30 @@ function(_m3e_resolve out)
     set(${out} "${resolved}" PARENT_SCOPE)
 endfunction()
 
-# m3e_use(<ziel> RUST_CRATE <ordner> RUST_LIB <name> PARTS [teile…])
+# m3e_use(<ziel> RUST_CRATE <ordner> RUST_LIB <name> PARTS [teile…] [SYMBOLS namen…])
 # Baut das Modul in die App <ziel> ein:
 # * Rust: die App-Kiste in <ordner> mit den Features der gewählten Teile (m3e/<teil>) → lib<name>.a
 # * Qt: ein QML-Modul „M3E“ nur aus den Dateien der gewählten Teile (entfällt, wenn sie keine haben)
+# * Symbole: nur die, die die App (SYMBOLS) und ihre Teile anmelden
 function(m3e_use target)
-    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "RUST_CRATE;RUST_LIB" "PARTS")
+    cmake_parse_arguments(PARSE_ARGV 1 ARG "" "RUST_CRATE;RUST_LIB" "PARTS;SYMBOLS")
     if(NOT ARG_RUST_CRATE OR NOT ARG_RUST_LIB)
         message(FATAL_ERROR "M3E: m3e_use(${target}) braucht RUST_CRATE und RUST_LIB")
     endif()
     _m3e_resolve(parts ${ARG_PARTS})
     message(STATUS "M3E für ${target}: ${parts}")
+
+    set(symbols ${ARG_SYMBOLS})
+    foreach(part IN LISTS parts)
+        get_property(part_symbols GLOBAL PROPERTY M3E_PART_${part}_SYMBOLS)
+        list(APPEND symbols ${part_symbols})
+    endforeach()
+    list(REMOVE_DUPLICATES symbols)
+    list(SORT symbols)
+    if(symbols AND NOT "symbole" IN_LIST parts)
+        message(FATAL_ERROR "M3E: ${target} meldet Symbole an (${symbols}), wählt aber den Teil „symbole“ nicht")
+    endif()
+    list(JOIN symbols "," symbols_env)
 
     # Rust
     cmake_path(ABSOLUTE_PATH ARG_RUST_CRATE BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE crate)
@@ -129,10 +147,10 @@ function(m3e_use target)
     file(GLOB_RECURSE rust_sources CONFIGURE_DEPENDS "${crate}/src/*.rs" "${M3E_DIR}/native/src/*.rs" "${M3E_DIR}/teile/*.rs")
     add_custom_command(
         OUTPUT "${rust_lib}"
-        COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${cargo_dir}
+        COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${cargo_dir} M3E_SYMBOLS=${symbols_env}
                 ${CARGO} build --release --manifest-path "${crate}/Cargo.toml" --features "${features}"
         DEPENDS ${rust_sources} "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml" "${M3E_DIR}/native/build.rs"
-        COMMENT "Rust bauen (${target}, Teile: ${parts})"
+        COMMENT "Rust bauen (${target}, Teile: ${parts}; Symbole: ${symbols})"
         VERBATIM)
     add_custom_target(${target}_rust DEPENDS "${rust_lib}")
     add_library(${target}_native STATIC IMPORTED)
@@ -146,19 +164,39 @@ function(m3e_use target)
     add_custom_target(${target}_check ALL DEPENDS ${target}_qmllint)
     set(qml "")
     set(sources "")
+    set(resources "")
     foreach(part IN LISTS parts)
-        get_property(part_qml GLOBAL PROPERTY M3E_PART_${part}_QML)
-        get_property(part_sources GLOBAL PROPERTY M3E_PART_${part}_SOURCES)
-        list(APPEND qml ${part_qml})
-        list(APPEND sources ${part_sources})
+        foreach(kind qml sources resources)
+            string(TOUPPER "${kind}" property)
+            get_property(files GLOBAL PROPERTY M3E_PART_${part}_${property})
+            list(APPEND ${kind} ${files})
+        endforeach()
     endforeach()
-    if(NOT qml AND NOT sources)
+    if(NOT qml AND NOT sources AND NOT resources)
         return()
     endif()
-    foreach(file IN LISTS qml)
+
+    # Alle Dateien liegen im Modul flach unter ihrem Namen (und Qt bindet Brücken-Dateien nur über den Namen
+    # ein) – die Namen müssen über alle Teile eindeutig sein.
+    set(file_names "")
+    foreach(file IN LISTS qml sources resources)
+        cmake_path(GET file FILENAME name)
+        if(name IN_LIST file_names)
+            message(FATAL_ERROR "M3E: Dateiname „${name}“ kommt in mehreren Teilen vor – Namen müssen eindeutig sein")
+        endif()
+        list(APPEND file_names "${name}")
+    endforeach()
+    foreach(file IN LISTS qml resources)
         cmake_path(GET file FILENAME name)
         set_source_files_properties("${file}" PROPERTIES QT_RESOURCE_ALIAS "${name}")
     endforeach()
+    foreach(file IN LISTS qml)
+        file(STRINGS "${file}" singleton REGEX "^pragma Singleton")
+        if(singleton)
+            set_source_files_properties("${file}" PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+        endif()
+    endforeach()
+
     qt_add_library(${target}_m3e STATIC)
     qt_add_qml_module(${target}_m3e
         URI M3E
@@ -167,18 +205,9 @@ function(m3e_use target)
         OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/M3E"
         QML_FILES ${qml}
         SOURCES ${sources}
+        RESOURCES ${resources}
     )
-    # Brücken-Dateien liegen in ihren Teil-Ordnern; Qt bindet sie nur über den Dateinamen ein.
-    # Deshalb müssen die Dateinamen über alle Teile eindeutig sein.
     set(include_dirs "")
-    set(file_names "")
-    foreach(file IN LISTS sources qml)
-        cmake_path(GET file FILENAME name)
-        if(name IN_LIST file_names)
-            message(FATAL_ERROR "M3E: Dateiname „${name}“ kommt in mehreren Teilen vor – Namen müssen eindeutig sein")
-        endif()
-        list(APPEND file_names "${name}")
-    endforeach()
     foreach(file IN LISTS sources)
         cmake_path(GET file PARENT_PATH dir)
         list(APPEND include_dirs "${dir}")
