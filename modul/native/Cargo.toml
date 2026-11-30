@@ -1,0 +1,11 @@
+[package]
+name = "m3e"
+description = "Rust-Teil des MaterialOS-Moduls M3E"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Jeder Teil des Moduls ist ein Feature. Welche eingeschaltet sind, entscheidet der Build der App
+# (modul/CMakeLists.txt, m3e_use) – Abgeschaltetes wird gar nicht erst übersetzt.
+[features]
