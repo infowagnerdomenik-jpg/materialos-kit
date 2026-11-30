@@ -1,3 +1,4 @@
 build/
-# The library is a library: versions are fixed by the app (app/native/Cargo.lock)
+# Libraries: versions are fixed by the app (app/native/Cargo.lock)
 library/native/Cargo.lock
+library/material-color/Cargo.lock

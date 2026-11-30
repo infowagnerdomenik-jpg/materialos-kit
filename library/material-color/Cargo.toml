@@ -1,0 +1,11 @@
+[package]
+name = "material-color"
+description = "Material Color Utilities (HCT, tonal palettes, dynamic color) for MaterialOS Kit – based on material-colors 0.5.0"
+version = "0.5.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+name = "material_color"
+path = "src/lib.rs"
