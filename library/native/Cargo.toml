@@ -9,11 +9,17 @@ publish = false
 # Every part of the library is a feature – the one list of all parts. If a part needs others, they are in
 # its list (`part = ["other_part"]`). Which features are on is decided by the app's build
 # (library/CMakeLists.txt, m3e_use) – anything switched off is not even compiled.
+# our own configuration reader (no third-party crates); written as a table because m3e-config reads this
+# file too and supports no inline tables
+[build-dependencies.m3e-config]
+path = "../config"
+
 [features]
 app = []
 icons = []
 language = []
-title_bar = ["icons", "language", "tooltip"]
+theme = []
+title_bar = ["icons", "language", "theme", "tooltip"]
 tooltip = ["typography"]
 typography = []
-window = ["app", "title_bar"]
+window = ["app", "theme", "title_bar"]

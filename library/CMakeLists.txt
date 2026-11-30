@@ -212,13 +212,14 @@ function(m3e_use target)
     set(rust_lib "${cargo_dir}/release/lib${ARG_RUST_LIB}.a")
     list(TRANSFORM parts PREPEND "m3e/" OUTPUT_VARIABLE features)
     list(JOIN features "," features)
-    file(GLOB_RECURSE rust_sources CONFIGURE_DEPENDS "${crate}/src/*.rs" "${M3E_DIR}/native/src/*.rs" "${M3E_DIR}/parts/*.rs")
+    file(GLOB_RECURSE rust_sources CONFIGURE_DEPENDS "${crate}/src/*.rs" "${M3E_DIR}/native/src/*.rs" "${M3E_DIR}/parts/*.rs" "${M3E_DIR}/config/src/*.rs")
+    file(GLOB_RECURSE config_files CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/config/*.toml" "${M3E_DIR}/config/schemas/*.toml")
     add_custom_command(
         OUTPUT "${rust_lib}"
         COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${cargo_dir} M3E_ICONS=${icons_env}
-                "M3E_LANGUAGES=${languages_env}" "M3E_APP_RS=${config_out}/app.rs"
+                "M3E_LANGUAGES=${languages_env}" "M3E_APP_CONFIG=${CMAKE_CURRENT_SOURCE_DIR}/config"
                 ${CARGO} build --release --manifest-path "${crate}/Cargo.toml" --features "${features}"
-        DEPENDS ${rust_sources} ${language_files} "${config_out}/app.rs" "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml" "${M3E_DIR}/native/build.rs"
+        DEPENDS ${rust_sources} ${language_files} ${config_files} "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml" "${M3E_DIR}/native/build.rs"
         COMMENT "Building Rust (${target}, parts: ${parts}; icons: ${icons})"
         VERBATIM)
     add_custom_target(${target}_rust DEPENDS "${rust_lib}")

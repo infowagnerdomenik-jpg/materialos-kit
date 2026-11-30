@@ -12,10 +12,13 @@ library/              die Bibliothek M3E
   CMakeLists.txt      Teile anmelden (m3e_part) und in eine App einbauen (m3e_use)
   config/             m3e-config: liest die Einstellungen der App (TOML) und prüft sie gegen die Schemas
     schemas/          was eine App in config/ einstellen darf – Schlüssel, erlaubte Werte, Standards, Doku (en + de)
+    example/          eine Beispiel-Konfiguration mit jedem Schlüssel (nutzen auch die Tests der Bibliothek)
   native/             Rust-Kiste m3e: Cargo.toml listet alle Teile als Features (samt Abhängigkeiten);
                       build.rs bindet die mod.rs jedes Teils ein
   parts/<name>/       ein Teil komplett: mod.rs (Rust), Qt-Dateien (QML, Brücke), part.cmake
     app/              wer die App ist: Kennung, Name, Version (aus config/app.toml) – jede App hat ihn
+    theme/            M3Theme: die System-Tokens, aus denen jeder Teil seine Werte nimmt – Eckenskala,
+                      Rand der App, Zustandsebenen (Material 3 „sys“-Tokens)
     window/           Standardfenster M3Window: oben die Leiste, darunter die Hauptseite, in einem
                       gemeinsamen Rahmen mit runden Ecken (eckig, wenn es den Bildschirm füllt)
     title_bar/        eigene Fensterleiste M3TitleBar (ersetzt die des Systems): verschieben, Fensterknöpfe
@@ -32,6 +35,7 @@ app/                  die Katalog-App
     app.toml          Kennung, Name, Version
     parts.toml        die Teile, die die App nutzt
     icons.toml        Symbole, die die App selbst zeichnet (optional)
+    theme/shape.toml  Eckenskala und Rand der App (optional, Standard = Google)
   languages/          eigene Texte der App, <tag>.txt mit Schlüsseln app.… (optional)
   native/             Rust-Teil der App (die einzige statische Rust-Bibliothek im Programm)
   main.cpp, Main.qml  Start; Fenster mit Leiste und Hauptseite
@@ -56,6 +60,25 @@ config/icons.toml: icons: item 1: there is no icon 'histroy' – did you mean 'h
 
 Eine unbekannte Datei oder ein unbekannter Schlüssel ist ebenfalls ein Fehler. Zur Laufzeit wird nichts
 gelesen: Der Build macht aus den Einstellungen CMake-Werte und Rust-Konstanten.
+
+## Thema
+
+Wie Material 3 hat die Bibliothek **System-Tokens** – eine Stelle für jede Design-Entscheidung. Teile haben
+nie eigene Werte; sie fragen das Thema (`M3Theme` in QML, `theme` in Rust).
+
+- **Form** (`config/theme/shape.toml`): Googles Eckenskala mit zehn Stufen – `none` (0), `extra_small` (4),
+  `small` (8), `medium` (12), `large` (16), `large_increased` (20), `extra_large` (28), `extra_large_increased`
+  (32), `extra_extra_large` (48), `full` (ganz rund). Die acht dazwischen lassen sich für die ganze App ändern.
+  `none` und `full` stehen fest.
+- **Rand der App:** der äußerste Eckenradius. Mit `automatic = true` (Standard) ist es der Eckenradius des
+  Geräts, wo das System einen liefert (Android: die Bildschirmecken); sonst die Stufe aus `edge` (Standard
+  `large_increased`). Die Ecken des Fensters nutzen ihn. Elemente darin leiten ihre Ecken davon ab:
+  innen = außen − Abstand (Googles optische Rundung).
+- **Zustände:** Deckkraft der Zustandsebene nach Google – Hover 8 %, Fokus 10 %, gedrückt 10 %, gezogen 16 %,
+  deaktivierter Inhalt 38 %. Der stärkste Zustand gilt; die Ebene hat die Farbe des Inhalts.
+
+Beispiel: `edge = "extra_extra_large"` macht die Fensterecken 48 px groß; `medium = 14` ändert jedes Element,
+das die Stufe `medium` nutzt.
 
 ## Wie eine App nur das bekommt, was sie braucht
 

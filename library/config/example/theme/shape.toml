@@ -1,0 +1,14 @@
+# Schema and documentation: library/config/schemas/theme/shape.toml
+# The values below are Google's defaults – a file that sets nothing gives exactly these.
+
+automatic = true
+edge = "large_increased"
+
+extra_small = 4
+small = 8
+medium = 12
+large = 16
+large_increased = 20
+extra_large = 28
+extra_large_increased = 32
+extra_extra_large = 48

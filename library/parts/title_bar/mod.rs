@@ -18,25 +18,9 @@ pub const BUTTON_SPACING: f64 = 4.0;
 /// Distance of the outer buttons to the edge in pixels: as much as above and below a button. Provisional.
 pub const EDGE_PADDING: f64 = (HEIGHT - BUTTON_SIZE) / 2.0;
 
-// ── States of a button ──
-
-/// Color of the hover circle and the icons – provisional (M3 baseline light: on-surface) until the
-/// library's color system comes.
+/// Color of the icons and of their state layer (Google: the state layer uses the content's color) –
+/// provisional (M3 baseline light: on-surface) until the library's color system comes.
 pub const CONTENT_COLOR: u32 = 0xFF1D_1B20;
-/// Opacity of the circle (M3 state layer): hovered, pressed.
-pub const HOVER_OPACITY: f64 = 0.08;
-pub const PRESSED_OPACITY: f64 = 0.10;
-
-/// Opacity of a button's circle.
-pub fn state_opacity(hovered: bool, pressed: bool) -> f64 {
-    if pressed {
-        PRESSED_OPACITY
-    } else if hovered {
-        HOVER_OPACITY
-    } else {
-        0.0
-    }
-}
 
 // ── Window buttons ──
 
@@ -195,10 +179,6 @@ pub extern "C" fn m3e_title_bar_content_color() -> u32 {
     CONTENT_COLOR
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn m3e_title_bar_state_opacity(hovered: bool, pressed: bool) -> f64 {
-    state_opacity(hovered, pressed)
-}
 
 /// Window buttons for the bridge: up to three per side (values of `WindowButton`).
 #[repr(C)]
@@ -308,11 +288,9 @@ mod tests {
     }
 
     #[test]
-    fn state() {
-        assert_eq!(state_opacity(false, false), 0.0);
-        assert_eq!(state_opacity(true, false), HOVER_OPACITY);
-        assert_eq!(state_opacity(true, true), PRESSED_OPACITY);
+    fn text_keys() {
         assert_eq!(Maximize.text_key(true), "title_bar.restore");
+        assert_eq!(Maximize.text_key(false), "title_bar.maximize");
     }
 
     #[test]

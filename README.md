@@ -12,10 +12,13 @@ library/              the M3E library
   CMakeLists.txt      register parts (m3e_part) and build them into an app (m3e_use)
   config/             m3e-config: reads the app's configuration (TOML) and checks it against the schemas
     schemas/          what an app may set in config/ – keys, allowed values, defaults, docs (en + de)
+    example/          an example configuration with every key (also used by the library's tests)
   native/             Rust crate m3e: Cargo.toml lists all parts as features (with their dependencies);
                       build.rs includes the mod.rs of every part
   parts/<name>/       one part, complete: mod.rs (Rust), Qt files (QML, bridge), part.cmake
     app/              who the app is: id, name, version (from config/app.toml) – every app has it
+    theme/            M3Theme: the system tokens every part takes its values from – corner scale,
+                      edge of the app, state layers (Material 3 "sys" tokens)
     window/           standard window M3Window: title bar on top, main page below, in a shared frame
                       with round corners (square when it fills the screen)
     title_bar/        the app's own title bar M3TitleBar (replaces the system's): moving, window buttons
@@ -32,6 +35,7 @@ app/                  the catalog app
     app.toml          id, name, version
     parts.toml        the parts the app uses
     icons.toml        icons the app draws itself (optional)
+    theme/shape.toml  corner radius scale and edge of the app (optional, defaults = Google)
   languages/          the app's own texts, <tag>.txt with keys app.… (optional)
   native/             Rust side of the app (the only static Rust library in the program)
   main.cpp, Main.qml  startup; window with title bar and main page
@@ -56,6 +60,25 @@ config/icons.toml: icons: item 1: there is no icon 'histroy' – did you mean 'h
 
 An unknown file or key is a mistake too. Nothing is read at run time: the build turns the configuration
 into CMake values and Rust constants.
+
+## Theme
+
+Like Material 3, the library has **system tokens** – one place for every design decision. Parts never keep
+their own values; they ask the theme (`M3Theme` in QML, `theme` in Rust).
+
+- **Shape** (`config/theme/shape.toml`): Google's corner radius scale with ten styles – `none` (0),
+  `extra_small` (4), `small` (8), `medium` (12), `large` (16), `large_increased` (20), `extra_large` (28),
+  `extra_large_increased` (32), `extra_extra_large` (48), `full` (fully round). The eight in between can be
+  changed for the whole app. `none` and `full` are fixed.
+- **Edge of the app:** the outermost corner radius. With `automatic = true` (default) it is the device's own
+  corner radius where the system provides one (Android: the screen corners); otherwise the style set in
+  `edge` (default `large_increased`). The window's corners use it. Elements inside derive their corners from
+  it: inner = outer − padding (Google's optical roundness).
+- **States:** state layer opacities from Google – hover 8 %, focus 10 %, pressed 10 %, dragged 16 %,
+  disabled content 38 %. The strongest state applies; the layer uses the content's color.
+
+Example: `edge = "extra_extra_large"` makes the window corners 48 px; `medium = 14` changes every element
+that uses the style `medium`.
 
 ## How an app gets only what it needs
 

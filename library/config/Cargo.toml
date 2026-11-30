@@ -9,3 +9,7 @@ publish = false
 [[bin]]
 name = "m3e-config"
 path = "src/main.rs"
+
+[lib]
+name = "m3e_config"
+path = "src/lib.rs"

@@ -12,3 +12,10 @@ dependencies = [
 [[package]]
 name = "m3e"
 version = "0.1.0"
+dependencies = [
+ "m3e-config",
+]
+
+[[package]]
+name = "m3e-config"
+version = "0.1.0"

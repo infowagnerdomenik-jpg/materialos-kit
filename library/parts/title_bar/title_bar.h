@@ -1,4 +1,4 @@
-// Bridge of the title bar: passes measures, states and window buttons from Rust (mod.rs) to QML. Decides nothing.
+// Bridge of the title bar: passes measures and window buttons from Rust (mod.rs) to QML. Decides nothing.
 
 #pragma once
 
@@ -23,7 +23,6 @@ struct M3eWindowButtons {
 };
 M3eTitleBarMetrics m3e_title_bar_metrics();
 uint32_t m3e_title_bar_content_color();
-double m3e_title_bar_state_opacity(bool hovered, bool pressed);
 void m3e_title_bar_window_buttons(bool rtl, M3eWindowButtons *out);
 const char *m3e_title_bar_button_icon(uint32_t button, bool maximized, std::size_t *len);
 const char *m3e_title_bar_button_text_key(uint32_t button, bool maximized, std::size_t *len);
@@ -54,9 +53,6 @@ public:
     double buttonSpacing() const { return m3e_title_bar_metrics().buttonSpacing; }
     double edgePadding() const { return m3e_title_bar_metrics().edgePadding; }
     QColor contentColor() const { return QColor::fromRgba(m3e_title_bar_content_color()); }
-
-    /// Opacity of a button's circle.
-    Q_INVOKABLE double stateOpacity(bool hovered, bool pressed) const { return m3e_title_bar_state_opacity(hovered, pressed); }
 
     /// Window buttons on the left or on the right, from left to right.
     Q_INVOKABLE QVariantList leftWindowButtons(bool rtl) const { return side(rtl, true); }

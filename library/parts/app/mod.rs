@@ -1,7 +1,11 @@
-//! App: who the app is – id, name and version from `app/config/app.toml` (checked and turned into Rust
-//! constants by m3e-config). Every app has this part; m3e_use adds it by itself.
+//! App: who the app is – id, name and version from `config/app.toml` (checked by m3e-config, turned into
+//! constants by the library's build script). Every app has this part; m3e_use adds it by itself.
 
-include!(concat!(env!("OUT_DIR"), "/app.rs"));
+mod config {
+    include!(concat!(env!("OUT_DIR"), "/config/app.rs"));
+}
+
+pub use config::{ID, NAME, VERSION};
 
 /// Static text for the bridge: pointer, length in `len`.
 ///

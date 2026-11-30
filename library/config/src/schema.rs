@@ -8,6 +8,8 @@
 //! item = "string"            # for lists: type of the items
 //! values = ["a", "b"]        # for enums: the allowed values
 //! check = "version"          # extra check: app_id | version | part | icon
+//! min = 0                    # for numbers: smallest and largest allowed value
+//! max = 100
 //! required = true            # must be set (otherwise `default` applies, or the key stays unset)
 //! default = "1.0.0"
 //! doc.en = "Version of the app (major.minor.patch)."
@@ -35,6 +37,9 @@ pub struct Key {
     pub check: Option<Check>,
     pub required: bool,
     pub default: Option<Value>,
+    /// For numbers: allowed range.
+    pub min: Option<f64>,
+    pub max: Option<f64>,
     pub doc_en: String,
     pub doc_de: String,
 }
@@ -92,7 +97,7 @@ impl Schema {
         }
         for key in &self.keys {
             match config.get(&key.name) {
-                Some(value) => match check_value(&key.kind, key.check, value, checks) {
+                Some(value) => match check_value(&key.kind, key.check, value, checks).and_then(|()| check_range(key, value)) {
                     Ok(()) => {
                         out.insert(key.name.clone(), value.clone());
                     }
@@ -111,7 +116,7 @@ impl Schema {
 }
 
 fn key(name: &str, def: &Table) -> Result<Key, String> {
-    const FIELDS: [&str; 7] = ["type", "item", "values", "check", "required", "default", "doc"];
+    const FIELDS: [&str; 9] = ["type", "item", "values", "check", "required", "default", "doc", "min", "max"];
     if let Some(unknown) = def.keys().find(|k| !FIELDS.contains(&k.as_str())) {
         return Err(format!("{name}: unknown schema field '{unknown}'"));
     }
@@ -160,6 +165,16 @@ fn key(name: &str, def: &Table) -> Result<Key, String> {
         },
         _ => return Err(format!("{name}: needs doc.en and doc.de")),
     };
+    let number = |field: &str| match def.get(field) {
+        None => Ok(None),
+        Some(Value::Integer(i)) => Ok(Some(*i as f64)),
+        Some(Value::Float(f)) => Ok(Some(*f)),
+        Some(_) => Err(format!("{name}.{field}: must be a number")),
+    };
+    let (min, max) = (number("min")?, number("max")?);
+    if (min.is_some() || max.is_some()) && !matches!(kind, Kind::Integer | Kind::Float) {
+        return Err(format!("{name}: min/max only apply to numbers"));
+    }
     let default = def.get("default").cloned();
     if required && default.is_some() {
         return Err(format!("{name}: a required key cannot have a default"));
@@ -182,7 +197,11 @@ fn key(name: &str, def: &Table) -> Result<Key, String> {
         }
         check_value(&kind, None, d, &NoChecks).map_err(|e| format!("{name}.default: {e}"))?;
     }
-    Ok(Key { name: name.to_string(), kind, check, required, default, doc_en, doc_de })
+    let key = Key { name: name.to_string(), kind, check, required, default, min, max, doc_en, doc_de };
+    if let Some(d) = &key.default {
+        check_range(&key, d).map_err(|e| format!("{name}.default: {e}"))?;
+    }
+    Ok(key)
 }
 
 fn simple_kind(name: &str) -> Option<Kind> {
@@ -198,9 +217,10 @@ fn simple_kind(name: &str) -> Option<Kind> {
 fn check_value(kind: &Kind, check: Option<Check>, value: &Value, checks: &dyn Checks) -> Result<(), String> {
     match (kind, value) {
         (Kind::String, Value::String(s)) => check.map_or(Ok(()), |c| check_text(c, s, checks)),
-        (Kind::Integer, Value::Integer(_)) | (Kind::Float, Value::Float(_)) | (Kind::Boolean, Value::Boolean(_)) => Ok(()),
+        // an integer is fine where a float is expected (`radius = 4` instead of `4.0`)
+        (Kind::Integer, Value::Integer(_)) | (Kind::Float, Value::Float(_) | Value::Integer(_)) | (Kind::Boolean, Value::Boolean(_)) => Ok(()),
         (Kind::Enum(values), Value::String(s)) if values.contains(s) => Ok(()),
-        (Kind::Enum(values), Value::String(s)) => Err(format!("'{s}' is not allowed (allowed: {})", values.join(", "))),
+        (Kind::Enum(values), Value::String(s)) => Err(format!("'{s}' is not allowed{} (allowed: {})", suggestion(s, values), values.join(", "))),
         (Kind::List(item), Value::Array(items)) => {
             for (i, v) in items.iter().enumerate() {
                 check_value(item, check, v, checks).map_err(|e| format!("item {}: {e}", i + 1))?;
@@ -215,6 +235,19 @@ fn check_value(kind: &Kind, check: Option<Check>, value: &Value, checks: &dyn Ch
             Ok(())
         }
         _ => Err(format!("must be {}, not {}", describe(kind), value.type_name())),
+    }
+}
+
+fn check_range(key: &Key, value: &Value) -> Result<(), String> {
+    let n = match value {
+        Value::Integer(i) => *i as f64,
+        Value::Float(f) => *f,
+        _ => return Ok(()),
+    };
+    match (key.min, key.max) {
+        (Some(min), _) if n < min => Err(format!("{n} is too small (at least {min})")),
+        (_, Some(max)) if n > max => Err(format!("{n} is too large (at most {max})")),
+        _ => Ok(()),
     }
 }
 
@@ -325,6 +358,13 @@ default = []
 doc.en = "Parts."
 doc.de = "Teile."
 
+[radius]
+type = "float"
+min = 0
+default = 4
+doc.en = "Radius."
+doc.de = "Radius."
+
 [style]
 type = "enum"
 values = ["tonal_spot", "neutral"]
@@ -355,8 +395,11 @@ doc.de = "Stil."
         assert!(all.contains("parts: item 2: there is no part 'knopf'"));
         assert!(!all.contains("did you mean 'window'?\n"));
         assert!(all.contains("style: 'expressive' is not allowed"));
+        assert!(check("id = \"a.b\"\nstyle = \"tonal_spt\"\n").unwrap_err()[0].contains("did you mean 'tonal_spot'?"));
         assert!(all.contains("colour: unknown key"));
         assert!(check("").unwrap_err()[0].contains("id: is required"));
+        assert!(check("id = \"a.b\"\nradius = -1\n").unwrap_err()[0].contains("too small"));
+        assert!(check("id = \"a.b\"\nradius = 2.5\n").is_ok());
         assert!(check("id = 1\n").unwrap_err()[0].contains("must be a string, not integer"));
         assert!(check("id = \"a.b\"\nparts = [\"window\", \"window\"]\n").unwrap_err()[0].contains("twice"));
     }

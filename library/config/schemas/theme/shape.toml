@@ -1,0 +1,72 @@
+# Schema of app/config/theme/shape.toml: the corner radius scale of the app (Material 3, "Shape").
+# Source: https://m3.material.io/styles/shape/corner-radius-scale – ten styles; "none" (0) and "full"
+# (fully round) are fixed, the eight in between can be changed for the whole app ("style changes").
+
+[automatic]
+type = "boolean"
+default = true
+doc.en = "Use the device's own corner radius as the edge of the app where the system provides one (Android: the rounded corners of the screen). Every element derives its corners from that edge. If false, or if the system provides none, the edge is the style set in `edge`."
+doc.de = "Den Eckenradius des Geräts als Rand der App nutzen, wo das System ihn liefert (Android: die runden Ecken des Bildschirms). Jedes Element leitet seine Ecken von diesem Rand ab. Bei false, oder wenn das System keinen liefert, ist der Rand die Stufe aus `edge`."
+
+[edge]
+type = "enum"
+values = ["extra_small", "small", "medium", "large", "large_increased", "extra_large", "extra_large_increased", "extra_extra_large"]
+default = "large_increased"
+doc.en = "Corner style of the edge of the app – the window's corners on the desktop – when it is not taken from the device."
+doc.de = "Eckenstufe des Rands der App – die Ecken des Fensters auf dem PC –, wenn sie nicht vom Gerät kommt."
+
+[extra_small]
+type = "float"
+min = 0
+default = 4
+doc.en = "Radius in px of the style \"Extra small\" (Google: 4)."
+doc.de = "Radius in px der Stufe „Extra klein“ (Google: 4)."
+
+[small]
+type = "float"
+min = 0
+default = 8
+doc.en = "Radius in px of the style \"Small\" (Google: 8)."
+doc.de = "Radius in px der Stufe „Klein“ (Google: 8)."
+
+[medium]
+type = "float"
+min = 0
+default = 12
+doc.en = "Radius in px of the style \"Medium\" (Google: 12)."
+doc.de = "Radius in px der Stufe „Mittel“ (Google: 12)."
+
+[large]
+type = "float"
+min = 0
+default = 16
+doc.en = "Radius in px of the style \"Large\" (Google: 16)."
+doc.de = "Radius in px der Stufe „Groß“ (Google: 16)."
+
+[large_increased]
+type = "float"
+min = 0
+default = 20
+doc.en = "Radius in px of the style \"Large increased\" (Google: 20)."
+doc.de = "Radius in px der Stufe „Groß, erhöht“ (Google: 20)."
+
+[extra_large]
+type = "float"
+min = 0
+default = 28
+doc.en = "Radius in px of the style \"Extra large\" (Google: 28)."
+doc.de = "Radius in px der Stufe „Extra groß“ (Google: 28)."
+
+[extra_large_increased]
+type = "float"
+min = 0
+default = 32
+doc.en = "Radius in px of the style \"Extra large increased\" (Google: 32)."
+doc.de = "Radius in px der Stufe „Extra groß, erhöht“ (Google: 32)."
+
+[extra_extra_large]
+type = "float"
+min = 0
+default = 48
+doc.en = "Radius in px of the style \"Extra extra large\" (Google: 48)."
+doc.de = "Radius in px der Stufe „Extra extra groß“ (Google: 48)."

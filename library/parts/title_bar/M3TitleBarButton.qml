@@ -23,11 +23,12 @@ Item {
     Accessible.name: button.text
     Accessible.onPressAction: button.activated()
 
+    // state layer: a circle in the content's color (Google), opacity of the strongest state
     Rectangle {
         anchors.fill: parent
-        radius: width / 2
+        radius: M3Theme.cornerRadius(M3Theme.Full, width, height)
         color: M3TitleBarBridge.contentColor
-        opacity: M3TitleBarBridge.stateOpacity(hover.hovered, tap.pressed)
+        opacity: M3Theme.stateLayerOpacity(hover.hovered, button.activeFocus, tap.pressed, false)
     }
 
     M3Icon {

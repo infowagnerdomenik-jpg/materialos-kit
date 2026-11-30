@@ -1,0 +1,2 @@
+# Schema and documentation: library/config/schemas/parts.toml
+parts = ["window"]

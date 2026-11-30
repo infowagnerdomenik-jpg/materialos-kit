@@ -1,0 +1,6 @@
+# Example configuration – every key with its default or an example value. Used for the library's own
+# tests and as a reference. Schema and documentation: library/config/schemas/app.toml
+
+id = "org.example.Example"
+name = "Example"
+version = "1.0.0"
