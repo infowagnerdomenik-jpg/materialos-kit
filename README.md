@@ -6,13 +6,17 @@ Nur Rust und Qt: C++ nur, wo Qt es unbedingt verlangt, und dann so wenig wie mö
 ```
 modul/                das Modul M3E
   CMakeLists.txt      Teile anmelden (m3e_part) und in eine App einbauen (m3e_use)
-  native/             Rust-Kiste m3e: Cargo.toml listet alle Teile als Features (samt Abhängigkeiten)
-  teile/<name>/       ein Teil komplett: mod.rs (Rust), Qt-Dateien, teil.cmake (meldet die Qt-Dateien an)
-    fenster/          Standardfenster M3Window – Grundlage jeder App (noch ohne Eigenschaften)
+  native/             Rust-Kiste m3e: Cargo.toml listet alle Teile als Features (samt Abhängigkeiten);
+                      build.rs bindet die mod.rs jedes Teils ein
+  teile/<name>/       ein Teil komplett: mod.rs (Rust), Qt-Dateien (QML, Brücke), teil.cmake
+    fenster/          Standardfenster M3Window: oben die Leiste, darunter die Hauptseite
+    leiste/           eigene Fensterleiste M3TitleBar (ersetzt die des Systems)
 app/                  die Baukasten-App
   CMakeLists.txt      nennt die Teile, die die App braucht (m3e_use … PARTS)
   native/             Rust-Teil der App (die einzige statische Rust-Bibliothek im Programm)
-  main.cpp, Main.qml  Start und Oberfläche
+  main.cpp, Main.qml  Start; Fenster mit Leiste und Hauptseite
+  Leiste.qml          die Leiste der App – hier wird sie eingestellt
+  Hauptseite.qml      die Hauptseite der App
 .qmllint.ini          QML-Prüfung: jede Warnung lässt den Build scheitern
 ```
 
@@ -23,7 +27,8 @@ Die App nennt ihre Teile an **einer** Stelle (`m3e_use` in `app/CMakeLists.txt`)
 - **Rust:** nur die Features dieser Teile (`--features m3e/<teil>`); alles andere wird nicht übersetzt.
 - **Qt:** ein QML-Modul `M3E` nur aus den Dateien dieser Teile.
 - Teile, die ein gewählter Teil braucht (seine Liste in `modul/native/Cargo.toml`), kommen von selbst dazu.
-- Passen Ordner und Features nicht zusammen, bricht der Build mit einer Meldung ab.
+- Passen Ordner und Features nicht zusammen, bricht der Build mit einer Meldung ab. Dateinamen müssen über
+  alle Teile eindeutig sein (Qt bindet Brücken-Dateien nur über den Namen ein).
 - Benutzt die App einen Teil, den sie nicht gewählt hat, scheitert der Build (Rust: Funktion fehlt;
   QML: qmllint findet den Typ nicht).
 

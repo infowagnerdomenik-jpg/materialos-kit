@@ -52,6 +52,9 @@ function(m3e_part name)
     if(NOT name STREQUAL folder)
         message(FATAL_ERROR "M3E: teile/${folder}/teil.cmake meldet „${name}“ an – Name und Ordner müssen gleich sein")
     endif()
+    if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/mod.rs")
+        message(FATAL_ERROR "M3E: Teil „${name}“ hat keine Rust-Seite (teile/${name}/mod.rs)")
+    endif()
     list(TRANSFORM ARG_QML PREPEND "${CMAKE_CURRENT_LIST_DIR}/")
     list(TRANSFORM ARG_SOURCES PREPEND "${CMAKE_CURRENT_LIST_DIR}/")
     set_property(GLOBAL APPEND PROPERTY M3E_REGISTERED "${name}")
@@ -128,7 +131,7 @@ function(m3e_use target)
         OUTPUT "${rust_lib}"
         COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${cargo_dir}
                 ${CARGO} build --release --manifest-path "${crate}/Cargo.toml" --features "${features}"
-        DEPENDS ${rust_sources} "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml"
+        DEPENDS ${rust_sources} "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml" "${M3E_DIR}/native/build.rs"
         COMMENT "Rust bauen (${target}, Teile: ${parts})"
         VERBATIM)
     add_custom_target(${target}_rust DEPENDS "${rust_lib}")
@@ -165,7 +168,23 @@ function(m3e_use target)
         QML_FILES ${qml}
         SOURCES ${sources}
     )
-    target_include_directories(${target}_m3e PRIVATE ${M3E_DIR})
+    # Brücken-Dateien liegen in ihren Teil-Ordnern; Qt bindet sie nur über den Dateinamen ein.
+    # Deshalb müssen die Dateinamen über alle Teile eindeutig sein.
+    set(include_dirs "")
+    set(file_names "")
+    foreach(file IN LISTS sources qml)
+        cmake_path(GET file FILENAME name)
+        if(name IN_LIST file_names)
+            message(FATAL_ERROR "M3E: Dateiname „${name}“ kommt in mehreren Teilen vor – Namen müssen eindeutig sein")
+        endif()
+        list(APPEND file_names "${name}")
+    endforeach()
+    foreach(file IN LISTS sources)
+        cmake_path(GET file PARENT_PATH dir)
+        list(APPEND include_dirs "${dir}")
+    endforeach()
+    list(REMOVE_DUPLICATES include_dirs)
+    target_include_directories(${target}_m3e PRIVATE ${include_dirs})
     target_link_libraries(${target}_m3e PRIVATE ${target}_native)
     target_link_libraries(${target} PRIVATE ${target}_m3eplugin)
 endfunction()

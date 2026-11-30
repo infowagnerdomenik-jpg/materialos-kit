@@ -10,4 +10,5 @@ publish = false
 # sie in seiner Liste (`teil = ["anderer_teil"]`). Welche eingeschaltet sind, entscheidet der Build der App
 # (modul/CMakeLists.txt, m3e_use) – Abgeschaltetes wird gar nicht erst übersetzt.
 [features]
-fenster = []
+fenster = ["leiste"]
+leiste = []

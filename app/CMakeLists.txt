@@ -3,7 +3,10 @@
 qt_add_executable(baukasten main.cpp)
 qt_add_qml_module(baukasten
     URI Baukasten
-    QML_FILES Main.qml
+    QML_FILES
+        Main.qml
+        Leiste.qml
+        Hauptseite.qml
 )
 target_link_libraries(baukasten PRIVATE Qt6::Gui Qt6::Qml)
 
