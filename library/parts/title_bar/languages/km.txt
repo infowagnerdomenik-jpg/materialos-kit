@@ -1,0 +1,4 @@
+title_bar.minimize = បង្រួម
+title_bar.maximize = ពង្រីក
+title_bar.restore = ស្ដារ
+title_bar.close = បិទ

@@ -1,0 +1,4 @@
+title_bar.minimize = Perkecil
+title_bar.maximize = Perbesar
+title_bar.restore = Pulihkan
+title_bar.close = Tutup

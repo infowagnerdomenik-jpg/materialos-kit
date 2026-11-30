@@ -1,4 +1,0 @@
-leiste.minimize = Minimer
-leiste.maximize = Maksimer
-leiste.restore = Gendan
-leiste.close = Luk

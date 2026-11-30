@@ -1,0 +1,4 @@
+title_bar.minimize = کوچک کردن
+title_bar.maximize = بزرگ کردن
+title_bar.restore = بازیابی
+title_bar.close = بستن

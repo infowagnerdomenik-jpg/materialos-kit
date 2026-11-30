@@ -1,0 +1,4 @@
+title_bar.minimize = Жиыру
+title_bar.maximize = Жаю
+title_bar.restore = Қалпына келтіру
+title_bar.close = Жабу

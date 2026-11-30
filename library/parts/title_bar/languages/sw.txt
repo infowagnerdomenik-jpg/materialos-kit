@@ -1,0 +1,4 @@
+title_bar.minimize = Punguza
+title_bar.maximize = Panua
+title_bar.restore = Rejesha
+title_bar.close = Funga

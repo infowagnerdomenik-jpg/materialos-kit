@@ -1,0 +1,80 @@
+// Standard window: the foundation of every app. Standard layout: the title bar on top, the main page below.
+// The system's title bar is hidden – the app's own title bar (part "title_bar") replaces it.
+//
+// Title bar and main page sit in a shared frame: its corners are round (radius from Rust) and become
+// square when the window fills the screen. The frame will be extended further.
+
+import QtQuick
+import QtQuick.Effects
+
+Window {
+    id: window
+
+    /// The app's title bar (its own file, e.g. app/TitleBar.qml); without one, the default title bar.
+    property Component titleBar: M3TitleBar {}
+    /// The app's main page.
+    property Component page
+
+    readonly property bool fillsScreen: window.visibility === Window.Maximized
+                                        || window.visibility === Window.FullScreen
+    readonly property real cornerRadius: M3WindowBridge.cornerRadius(window.fillsScreen)
+
+    visible: true
+    color: "transparent"
+    flags: Qt.Window | Qt.FramelessWindowHint
+
+    /// The shared frame of title bar and main page.
+    Item {
+        id: frame
+        anchors.fill: parent
+        // right-to-left languages: everything mirrored (the title bar arranges its buttons itself)
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
+        layer.enabled: window.cornerRadius > 0
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: frameMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: M3WindowBridge.backgroundColor
+        }
+
+        Loader {
+            anchors.top: titleBarSlot.bottom
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            sourceComponent: window.page
+        }
+
+        // after the main page: tooltips of the title bar lie above it
+        Loader {
+            id: titleBarSlot
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            sourceComponent: window.titleBar
+        }
+    }
+
+    /// Shape of the frame (invisible, only used as a mask).
+    Item {
+        id: frameMask
+        width: frame.width
+        height: frame.height
+        visible: false
+        layer.enabled: true
+        layer.smooth: true
+
+        Rectangle {
+            anchors.fill: parent
+            radius: window.cornerRadius
+            color: "black"
+            antialiasing: true
+        }
+    }
+}

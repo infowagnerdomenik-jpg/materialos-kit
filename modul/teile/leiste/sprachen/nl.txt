@@ -1,4 +1,0 @@
-leiste.minimize = Minimaliseren
-leiste.maximize = Maximaliseren
-leiste.restore = Herstellen
-leiste.close = Sluiten

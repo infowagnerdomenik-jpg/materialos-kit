@@ -1,4 +1,0 @@
-leiste.minimize = Riduci a icona
-leiste.maximize = Ingrandisci
-leiste.restore = Ripristina
-leiste.close = Chiudi

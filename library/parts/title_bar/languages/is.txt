@@ -1,0 +1,4 @@
+title_bar.minimize = Lágmarka
+title_bar.maximize = Hámarka
+title_bar.restore = Endurheimta
+title_bar.close = Loka

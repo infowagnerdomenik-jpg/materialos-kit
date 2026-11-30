@@ -1,0 +1,4 @@
+title_bar.minimize = ჩაკეცვა
+title_bar.maximize = გაშლა
+title_bar.restore = აღდგენა
+title_bar.close = დახურვა

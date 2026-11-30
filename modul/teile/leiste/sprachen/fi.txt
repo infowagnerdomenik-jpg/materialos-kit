@@ -1,4 +1,0 @@
-leiste.minimize = Pienennä
-leiste.maximize = Suurenna
-leiste.restore = Palauta
-leiste.close = Sulje

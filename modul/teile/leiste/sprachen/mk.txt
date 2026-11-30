@@ -1,4 +1,0 @@
-leiste.minimize = Минимизирај
-leiste.maximize = Максимизирај
-leiste.restore = Врати
-leiste.close = Затвори

@@ -1,4 +1,0 @@
-leiste.minimize = کوچک کردن
-leiste.maximize = بزرگ کردن
-leiste.restore = بازیابی
-leiste.close = بستن

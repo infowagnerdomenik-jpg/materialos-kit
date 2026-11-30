@@ -1,0 +1,4 @@
+title_bar.minimize = Згорнути
+title_bar.maximize = Розгорнути
+title_bar.restore = Відновити
+title_bar.close = Закрити

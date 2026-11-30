@@ -1,0 +1,4 @@
+title_bar.minimize = Minimiraj
+title_bar.maximize = Maksimiraj
+title_bar.restore = Obnovi
+title_bar.close = Zapri

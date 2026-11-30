@@ -1,4 +1,0 @@
-leiste.minimize = छोटा करें
-leiste.maximize = बड़ा करें
-leiste.restore = पुनर्स्थापित करें
-leiste.close = बंद करें

@@ -1,4 +1,0 @@
-leiste.minimize = Minimiraj
-leiste.maximize = Maksimiraj
-leiste.restore = Obnovi
-leiste.close = Zapri

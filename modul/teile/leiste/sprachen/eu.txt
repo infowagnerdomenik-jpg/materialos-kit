@@ -1,4 +1,0 @@
-leiste.minimize = Ikonotu
-leiste.maximize = Maximizatu
-leiste.restore = Leheneratu
-leiste.close = Itxi

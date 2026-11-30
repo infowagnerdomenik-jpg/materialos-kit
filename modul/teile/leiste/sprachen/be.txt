@@ -1,4 +1,0 @@
-leiste.minimize = Згарнуць
-leiste.maximize = Разгарнуць
-leiste.restore = Аднавіць
-leiste.close = Закрыць

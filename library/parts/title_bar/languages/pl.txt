@@ -1,0 +1,4 @@
+title_bar.minimize = Minimalizuj
+title_bar.maximize = Maksymalizuj
+title_bar.restore = Przywróć
+title_bar.close = Zamknij

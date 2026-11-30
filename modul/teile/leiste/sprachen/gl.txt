@@ -1,4 +1,0 @@
-leiste.minimize = Minimizar
-leiste.maximize = Maximizar
-leiste.restore = Restaurar
-leiste.close = Pechar

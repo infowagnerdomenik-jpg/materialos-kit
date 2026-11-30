@@ -1,4 +1,0 @@
-leiste.minimize = Punguza
-leiste.maximize = Panua
-leiste.restore = Rejesha
-leiste.close = Funga

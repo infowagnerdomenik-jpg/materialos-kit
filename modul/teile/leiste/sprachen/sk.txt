@@ -1,4 +1,0 @@
-leiste.minimize = Minimalizovať
-leiste.maximize = Maximalizovať
-leiste.restore = Obnoviť
-leiste.close = Zavrieť

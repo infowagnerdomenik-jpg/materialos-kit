@@ -1,4 +1,0 @@
-leiste.minimize = ചെറുതാക്കുക
-leiste.maximize = വലുതാക്കുക
-leiste.restore = പുനഃസ്ഥാപിക്കുക
-leiste.close = അടയ്ക്കുക

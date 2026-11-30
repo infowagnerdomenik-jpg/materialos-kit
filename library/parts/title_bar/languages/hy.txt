@@ -1,0 +1,4 @@
+title_bar.minimize = Ծալել
+title_bar.maximize = Ծավալել
+title_bar.restore = Վերականգնել
+title_bar.close = Փակել

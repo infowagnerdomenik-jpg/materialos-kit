@@ -1,4 +1,0 @@
-leiste.minimize = Perkecil
-leiste.maximize = Perbesar
-leiste.restore = Pulihkan
-leiste.close = Tutup

@@ -1,0 +1,56 @@
+// Button of the title bar: icon, hover circle, tooltip after hovering for a while and accessible name.
+// The base for the window buttons and for the app's buttons in the title bar.
+//
+//   M3TitleBarButton { icon: "history"; text: qsTr("app.history"); onActivated: … }
+
+import QtQuick
+
+Item {
+    id: button
+
+    /// Icon (Material Symbols, must be registered).
+    property string icon
+    property bool filled: false
+    /// Text for tooltip and accessibility (translated, e.g. qsTr("title_bar.close")).
+    property string text
+
+    signal activated()
+
+    width: M3TitleBarBridge.buttonSize
+    height: M3TitleBarBridge.buttonSize
+
+    Accessible.role: Accessible.Button
+    Accessible.name: button.text
+    Accessible.onPressAction: button.activated()
+
+    Rectangle {
+        anchors.fill: parent
+        radius: width / 2
+        color: M3TitleBarBridge.contentColor
+        opacity: M3TitleBarBridge.stateOpacity(hover.hovered, tap.pressed)
+    }
+
+    M3Icon {
+        anchors.centerIn: parent
+        name: button.icon
+        filled: button.filled
+        size: M3TitleBarBridge.iconSize
+        color: M3TitleBarBridge.contentColor
+    }
+
+    HoverHandler {
+        id: hover
+    }
+
+    TapHandler {
+        id: tap
+        // takes the press entirely for itself: dragging and double click of the title bar do not react on buttons
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: button.activated()
+    }
+
+    M3Tooltip {
+        text: button.text
+        active: hover.hovered && !tap.pressed
+    }
+}

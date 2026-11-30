@@ -1,4 +1,0 @@
-leiste.minimize = Sumažinti
-leiste.maximize = Išdidinti
-leiste.restore = Atkurti
-leiste.close = Uždaryti

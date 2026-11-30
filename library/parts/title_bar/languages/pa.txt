@@ -1,0 +1,4 @@
+title_bar.minimize = ਛੋਟਾ ਕਰੋ
+title_bar.maximize = ਵੱਡਾ ਕਰੋ
+title_bar.restore = ਮੁੜ-ਬਹਾਲ ਕਰੋ
+title_bar.close = ਬੰਦ ਕਰੋ

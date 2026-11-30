@@ -1,0 +1,4 @@
+title_bar.minimize = Minimizo
+title_bar.maximize = Maksimizo
+title_bar.restore = Rikthe
+title_bar.close = Mbyll

@@ -1,17 +1,17 @@
 [package]
 name = "baukasten-app"
-description = "Rust-Teil der Baukasten-App"
+description = "Rust side of the Baukasten app"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
 
-# Die App ist die einzige statische Bibliothek im Programm (eine Rust-Laufzeit). Das Modul hängt sie als
-# gewöhnliche Abhängigkeit an; seine Teile schaltet der Build ein (m3e_use), nicht diese Datei.
+# The app is the only static library in the program (one Rust runtime). It pulls in the library as an
+# ordinary dependency; the library's parts are switched on by the build (m3e_use), not by this file.
 [lib]
 name = "baukasten_app"
 crate-type = ["staticlib"]
 path = "src/lib.rs"
 
 [dependencies]
-m3e = { path = "../../modul/native" }
+m3e = { path = "../../library/native" }

@@ -1,0 +1,4 @@
+title_bar.minimize = लहान करा
+title_bar.maximize = मोठे करा
+title_bar.restore = पुनर्संचयित करा
+title_bar.close = बंद करा

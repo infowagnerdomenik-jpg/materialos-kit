@@ -1,4 +1,0 @@
-leiste.minimize = Minimitza
-leiste.maximize = Maximitza
-leiste.restore = Restaura
-leiste.close = Tanca

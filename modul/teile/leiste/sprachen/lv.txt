@@ -1,4 +1,0 @@
-leiste.minimize = Minimizēt
-leiste.maximize = Maksimizēt
-leiste.restore = Atjaunot
-leiste.close = Aizvērt

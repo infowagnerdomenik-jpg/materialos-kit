@@ -1,0 +1,4 @@
+title_bar.minimize = ছোট করুন
+title_bar.maximize = বড় করুন
+title_bar.restore = পুনরুদ্ধার করুন
+title_bar.close = বন্ধ করুন

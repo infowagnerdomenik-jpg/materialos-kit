@@ -1,4 +1,0 @@
-leiste.minimize = කුඩා කරන්න
-leiste.maximize = විශාල කරන්න
-leiste.restore = ප්‍රතිසාධනය කරන්න
-leiste.close = වසන්න

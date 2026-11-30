@@ -1,4 +1,0 @@
-leiste.minimize = Kis méret
-leiste.maximize = Teljes méret
-leiste.restore = Előző méret
-leiste.close = Bezárás

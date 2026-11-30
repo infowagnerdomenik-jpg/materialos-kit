@@ -1,4 +1,0 @@
-leiste.minimize = I-minimize
-leiste.maximize = I-maximize
-leiste.restore = Ibalik
-leiste.close = Isara

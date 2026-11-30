@@ -1,0 +1,4 @@
+title_bar.minimize = Umanji
+title_bar.maximize = Uvećaj
+title_bar.restore = Vrati
+title_bar.close = Zatvori

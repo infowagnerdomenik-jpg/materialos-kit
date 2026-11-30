@@ -1,4 +1,0 @@
-leiste.minimize = Минимизиране
-leiste.maximize = Максимизиране
-leiste.restore = Възстановяване
-leiste.close = Затваряне

@@ -1,6 +1,6 @@
 import M3E
 
 M3Window {
-    titleBar: Leiste {}
-    page: Hauptseite {}
+    titleBar: TitleBar {}
+    page: MainPage {}
 }

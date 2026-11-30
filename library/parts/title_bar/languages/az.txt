@@ -1,0 +1,4 @@
+title_bar.minimize = Kiçilt
+title_bar.maximize = Böyüt
+title_bar.restore = Bərpa et
+title_bar.close = Bağla

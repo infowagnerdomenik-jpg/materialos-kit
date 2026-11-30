@@ -1,0 +1,4 @@
+title_bar.minimize = Minimera
+title_bar.maximize = Maximera
+title_bar.restore = Återställ
+title_bar.close = Stäng

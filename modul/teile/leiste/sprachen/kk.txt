@@ -1,4 +1,0 @@
-leiste.minimize = Жиыру
-leiste.maximize = Жаю
-leiste.restore = Қалпына келтіру
-leiste.close = Жабу

@@ -1,0 +1,4 @@
+title_bar.minimize = சிறிதாக்கு
+title_bar.maximize = பெரிதாக்கு
+title_bar.restore = மீட்டமை
+title_bar.close = மூடு

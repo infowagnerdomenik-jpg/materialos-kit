@@ -1,0 +1,4 @@
+title_bar.minimize = Yigʻish
+title_bar.maximize = Yoyish
+title_bar.restore = Tiklash
+title_bar.close = Yopish

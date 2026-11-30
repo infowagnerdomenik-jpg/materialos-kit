@@ -1,4 +1,0 @@
-leiste.minimize = Ελαχιστοποίηση
-leiste.maximize = Μεγιστοποίηση
-leiste.restore = Επαναφορά
-leiste.close = Κλείσιμο

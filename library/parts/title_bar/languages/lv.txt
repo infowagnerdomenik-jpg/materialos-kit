@@ -1,0 +1,4 @@
+title_bar.minimize = Minimizēt
+title_bar.maximize = Maksimizēt
+title_bar.restore = Atjaunot
+title_bar.close = Aizvērt

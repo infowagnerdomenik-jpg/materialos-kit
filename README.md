@@ -1,52 +1,56 @@
 # MaterialOS Baukasten
 
-Das Modul **M3E** (Material 3 Expressive) für alle MaterialOS-Apps – und die App, in der es entsteht.
-Nur Rust und Qt: C++ nur, wo Qt es unbedingt verlangt, und dann so wenig wie möglich.
+Deutsch: [README.de.md](README.de.md)
+
+The **M3E** library (Material 3 Expressive) for all MaterialOS apps – and the app it is developed in.
+Only Rust and Qt: C++ only where Qt strictly requires it, and then as little as possible.
+
+**Platforms:** Linux, Windows, Android 14+ (API level 34). Older Android versions are not supported.
 
 ```
-modul/                das Modul M3E
-  CMakeLists.txt      Teile anmelden (m3e_part) und in eine App einbauen (m3e_use)
-  native/             Rust-Kiste m3e: Cargo.toml listet alle Teile als Features (samt Abhängigkeiten);
-                      build.rs bindet die mod.rs jedes Teils ein
-  teile/<name>/       ein Teil komplett: mod.rs (Rust), Qt-Dateien (QML, Brücke), teil.cmake
-    fenster/          Standardfenster M3Window: oben die Leiste, darunter die Hauptseite, in einem
-                      gemeinsamen Rahmen mit runden Ecken (eckig, wenn es den Bildschirm füllt)
-    leiste/           eigene Fensterleiste M3TitleBar (ersetzt die des Systems): verschieben,
-                      Fensterknöpfe je nach System, Einstellung und Schreibrichtung; Knöpfe mit
-                      Hover-Kreis, Hinweis und Namen für Bedienungshilfen (M3TitleBarButton)
-    hinweis/          M3Tooltip: kurzer Text nach längerem Zeigen
-    sprache/          80 Sprachen: Sprache des Systems, Schreibrichtung, Texte über qsTr("schlüssel")
-    symbole/          M3Icon: Material Symbols Rounded (8608 Original-SVGs, umrandet + gefüllt,
-                      Apache 2.0) – ins Programm kommen nur angemeldete
-    schrift/          M3Font: Google Sans Flex (SIL OFL 1.1)
-app/                  die Baukasten-App
-  CMakeLists.txt      nennt die Teile (m3e_use … PARTS), eigene Symbole (SYMBOLS) und eigene Texte
-                      (LANGUAGES: Ordner mit <tag>.txt, Schlüssel app.…), die die App braucht
-  native/             Rust-Teil der App (die einzige statische Rust-Bibliothek im Programm)
-  main.cpp, Main.qml  Start; Fenster mit Leiste und Hauptseite
-  Leiste.qml          die Leiste der App – hier wird sie eingestellt
-  Hauptseite.qml      die Hauptseite der App
-.qmllint.ini          QML-Prüfung: jede Warnung lässt den Build scheitern
+library/              the M3E library
+  CMakeLists.txt      register parts (m3e_part) and build them into an app (m3e_use)
+  native/             Rust crate m3e: Cargo.toml lists all parts as features (with their dependencies);
+                      build.rs includes the mod.rs of every part
+  parts/<name>/       one part, complete: mod.rs (Rust), Qt files (QML, bridge), part.cmake
+    window/           standard window M3Window: title bar on top, main page below, in a shared frame
+                      with round corners (square when it fills the screen)
+    title_bar/        the app's own title bar M3TitleBar (replaces the system's): moving, window buttons
+                      by system, setting and writing direction; buttons with hover circle, tooltip and
+                      accessible name (M3TitleBarButton)
+    tooltip/          M3Tooltip: a short text after hovering for a while
+    language/         80 languages: system language, writing direction, texts via qsTr("key")
+    icons/            M3Icon: Material Symbols Rounded (8608 original SVGs, outlined + filled,
+                      Apache 2.0) – only registered icons go into the program
+    typography/       M3Font: Google Sans Flex (SIL OFL 1.1)
+app/                  the Baukasten app
+  CMakeLists.txt      names the parts (m3e_use … PARTS), its own icons (ICONS) and its own texts
+                      (LANGUAGES: directory with <tag>.txt, keys app.…) the app needs
+  native/             Rust side of the app (the only static Rust library in the program)
+  main.cpp, Main.qml  startup; window with title bar and main page
+  TitleBar.qml        the app's title bar – this is where it is configured
+  MainPage.qml        the app's main page
+.qmllint.ini          QML check: every warning fails the build
 ```
 
-## Wie eine App nur das bekommt, was sie braucht
+## How an app gets only what it needs
 
-Die App nennt ihre Teile an **einer** Stelle (`m3e_use` in `app/CMakeLists.txt`). Daraus wählt der Build:
+The app names its parts in **one** place (`m3e_use` in `app/CMakeLists.txt`). The build selects from that:
 
-- **Rust:** nur die Features dieser Teile (`--features m3e/<teil>`); alles andere wird nicht übersetzt.
-- **Qt:** ein QML-Modul `M3E` nur aus den Dateien dieser Teile.
-- **Symbole:** nur die, die die App (`SYMBOLS` in `m3e_use`) und ihre Teile (`SYMBOLS` in `teil.cmake`)
-  anmelden; ein unbekannter Name lässt den Build scheitern.
-- **Texte:** jeder Teil bringt seine mit (`teile/<name>/sprachen/<tag>.txt`, Schlüssel `<name>.…`), die App
-  ihre eigenen (`LANGUAGES`). Jede Datei muss alle 80 Sprachen und genau die Schlüssel der englischen haben,
-  sonst scheitert der Build.
-- Teile, die ein gewählter Teil braucht (seine Liste in `modul/native/Cargo.toml`), kommen von selbst dazu.
-- Passen Ordner und Features nicht zusammen, bricht der Build mit einer Meldung ab. Dateinamen müssen über
-  alle Teile eindeutig sein (Qt bindet Brücken-Dateien nur über den Namen ein).
-- Benutzt die App einen Teil, den sie nicht gewählt hat, scheitert der Build (Rust: Funktion fehlt;
-  QML: qmllint findet den Typ nicht).
+- **Rust:** only the features of these parts (`--features m3e/<part>`); everything else is not compiled.
+- **Qt:** a QML module `M3E` made only of the files of these parts.
+- **Icons:** only those registered by the app (`ICONS` in `m3e_use`) and its parts (`ICONS` in
+  `part.cmake`); an unknown name fails the build.
+- **Texts:** every part brings its own (`parts/<name>/languages/<tag>.txt`, keys `<name>.…`), the app its own
+  (`LANGUAGES`). Every directory must contain all 80 languages and exactly the keys of the English file,
+  otherwise the build fails.
+- Parts a selected part needs (its list in `library/native/Cargo.toml`) are added automatically.
+- If directories and features do not match, the build stops with a message. File names must be unique
+  across all parts (Qt includes bridge files by name only).
+- If the app uses a part it did not select, the build fails (Rust: function missing; QML: qmllint does
+  not find the type).
 
-## Bauen
+## Building
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$HOME/Qt/6.12.1/gcc_64

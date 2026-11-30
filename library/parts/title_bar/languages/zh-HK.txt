@@ -1,0 +1,4 @@
+title_bar.minimize = 最小化
+title_bar.maximize = 最大化
+title_bar.restore = 還原
+title_bar.close = 關閉

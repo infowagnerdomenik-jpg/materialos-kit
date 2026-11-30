@@ -1,0 +1,4 @@
+title_bar.minimize = కనిష్ఠీకరించు
+title_bar.maximize = గరిష్ఠీకరించు
+title_bar.restore = పునరుద్ధరించు
+title_bar.close = మూసివేయి

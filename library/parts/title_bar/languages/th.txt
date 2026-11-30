@@ -1,0 +1,4 @@
+title_bar.minimize = ย่อเล็กสุด
+title_bar.maximize = ขยายใหญ่สุด
+title_bar.restore = คืนค่า
+title_bar.close = ปิด

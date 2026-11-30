@@ -1,0 +1,4 @@
+title_bar.minimize = چھوٹا کریں
+title_bar.maximize = بڑا کریں
+title_bar.restore = بحال کریں
+title_bar.close = بند کریں

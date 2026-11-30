@@ -1,4 +1,0 @@
-leiste.minimize = সৰু কৰক
-leiste.maximize = ডাঙৰ কৰক
-leiste.restore = পুনঃস্থাপন কৰক
-leiste.close = বন্ধ কৰক
