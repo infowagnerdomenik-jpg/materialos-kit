@@ -150,6 +150,37 @@ function(_m3e_config target config_dir out_dir)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${inputs} "${M3E_DIR}/config/Cargo.toml" "${M3E_DIR}/native/Cargo.toml")
 endfunction()
 
+# Rust target for the platform being built: (target triple or empty for the host, environment for cargo).
+function(_m3e_rust_target out_triple out_env)
+    set(triple "")
+    set(env "")
+    if(ANDROID)
+        if(ANDROID_ABI STREQUAL "arm64-v8a")
+            set(triple aarch64-linux-android)
+        elseif(ANDROID_ABI STREQUAL "x86_64")
+            set(triple x86_64-linux-android)
+        else()
+            message(FATAL_ERROR "M3E: Android ABI ${ANDROID_ABI} is not supported (arm64-v8a, x86_64)")
+        endif()
+        # cargo links with the NDK's clang for the app's minimum API level
+        string(TOUPPER "${triple}" var)
+        string(REPLACE "-" "_" var "${var}")
+        set(bin "${ANDROID_NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin")
+        set(env "CARGO_TARGET_${var}_LINKER=${bin}/${triple}${M3E_ANDROID_MIN_SDK}-clang"
+                "AR_${triple}=${bin}/llvm-ar" "CC_${triple}=${bin}/${triple}${M3E_ANDROID_MIN_SDK}-clang")
+    elseif(WIN32 AND MINGW)
+        set(triple x86_64-pc-windows-gnu)
+        find_program(M3E_MINGW_GCC x86_64-w64-mingw32-gcc REQUIRED)
+        set(env "CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=${M3E_MINGW_GCC}")
+    endif()
+    set(${out_triple} "${triple}" PARENT_SCOPE)
+    set(${out_env} "${env}" PARENT_SCOPE)
+endfunction()
+
+# Android: the oldest version the library supports – Android 14 (API level 34).
+set(M3E_ANDROID_MIN_SDK 34 CACHE INTERNAL "")
+set(M3E_ANDROID_TARGET_SDK 36 CACHE INTERNAL "")
+
 # m3e_use(<target> RUST_CRATE <dir> RUST_LIB <name>)
 # Builds the library into the app <target>. Everything else comes from the app's configuration, by convention
 # next to its CMakeLists.txt:
@@ -212,7 +243,14 @@ function(m3e_use target)
     # Rust
     cmake_path(ABSOLUTE_PATH ARG_RUST_CRATE BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" OUTPUT_VARIABLE crate)
     set(cargo_dir "${CMAKE_CURRENT_BINARY_DIR}/${target}_cargo")
-    set(rust_lib "${cargo_dir}/release/lib${ARG_RUST_LIB}.a")
+    _m3e_rust_target(triple cargo_env)
+    if(triple)
+        set(rust_lib "${cargo_dir}/${triple}/release/lib${ARG_RUST_LIB}.a")
+        set(cargo_target --target ${triple})
+    else()
+        set(rust_lib "${cargo_dir}/release/lib${ARG_RUST_LIB}.a")
+        set(cargo_target "")
+    endif()
     list(TRANSFORM parts PREPEND "m3e/" OUTPUT_VARIABLE features)
     list(JOIN features "," features)
     file(GLOB_RECURSE rust_sources CONFIGURE_DEPENDS "${crate}/src/*.rs" "${M3E_DIR}/native/src/*.rs" "${M3E_DIR}/parts/*.rs" "${M3E_DIR}/config/src/*.rs")
@@ -220,8 +258,8 @@ function(m3e_use target)
     add_custom_command(
         OUTPUT "${rust_lib}"
         COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${cargo_dir} M3E_ICONS=${icons_env}
-                "M3E_LANGUAGES=${languages_env}" "M3E_APP_CONFIG=${CMAKE_CURRENT_SOURCE_DIR}/config"
-                ${CARGO} build --release --manifest-path "${crate}/Cargo.toml" --features "${features}"
+                "M3E_LANGUAGES=${languages_env}" "M3E_APP_CONFIG=${CMAKE_CURRENT_SOURCE_DIR}/config" ${cargo_env}
+                ${CARGO} build --release --manifest-path "${crate}/Cargo.toml" --features "${features}" ${cargo_target}
         DEPENDS ${rust_sources} ${language_files} ${config_files} "${crate}/Cargo.toml" "${M3E_DIR}/native/Cargo.toml" "${M3E_DIR}/native/build.rs"
         COMMENT "Building Rust (${target}, parts: ${parts}; icons: ${icons})"
         VERBATIM)
@@ -230,6 +268,36 @@ function(m3e_use target)
     set_target_properties(${target}_native PROPERTIES IMPORTED_LOCATION "${rust_lib}")
     add_dependencies(${target}_native ${target}_rust)
     target_link_libraries(${target} PRIVATE ${target}_native)
+    # what Rust's standard library needs from the system
+    if(ANDROID)
+        target_link_libraries(${target} PRIVATE log dl m)
+    elseif(WIN32)
+        target_link_libraries(${target} PRIVATE ws2_32 userenv bcrypt ntdll synchronization)
+    elseif(UNIX)
+        target_link_libraries(${target} PRIVATE dl pthread m)
+    endif()
+
+    # Android: package from library/android (manifest, Gradle, styles), filled from config/app.toml
+    if(ANDROID)
+        set(package_dir "${CMAKE_CURRENT_BINARY_DIR}/${target}_android")
+        file(REMOVE_RECURSE "${package_dir}")
+        file(COPY "${M3E_DIR}/android/" DESTINATION "${package_dir}")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${M3E_DIR}/android/AndroidManifest.xml" "${M3E_DIR}/android/build.gradle")
+        set_target_properties(${target} PROPERTIES
+            QT_ANDROID_PACKAGE_SOURCE_DIR "${package_dir}"
+            QT_ANDROID_PACKAGE_NAME "${M3E_CONFIG_APP_ID}"
+            QT_ANDROID_APP_NAME "${M3E_CONFIG_APP_NAME}"
+            QT_ANDROID_VERSION_NAME "${M3E_CONFIG_APP_VERSION}"
+            QT_ANDROID_VERSION_CODE "${M3E_CONFIG_APP_VERSION_CODE}"
+            QT_ANDROID_MIN_SDK_VERSION ${M3E_ANDROID_MIN_SDK}
+            QT_ANDROID_TARGET_SDK_VERSION ${M3E_ANDROID_TARGET_SDK}
+            # libraries packed (smaller download; Android unpacks them when installing)
+            QT_ANDROID_LEGACY_PACKAGING ON)
+        # only what the program needs: no debugging, network, image format or offscreen plugins
+        qt_import_plugins(${target} EXCLUDE_BY_TYPE qmltooling imageformats iconengines tls networkinformation
+                          EXCLUDE Qt6::QOffscreenIntegrationPlugin)
+        target_link_options(${target} PRIVATE $<$<CONFIG:Release>:-s>)
+    endif()
 
     # Qt
     # Check the app's QML on every build (qmllint, strict per .qmllint.ini): if it uses a part it did not

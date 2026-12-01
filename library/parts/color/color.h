@@ -1,9 +1,9 @@
 // Bridge of the colors: passes the color roles from Rust (mod.rs) to QML and tells Rust what the system says
 // (dark or light, accent color) – at startup and whenever it changes. Decides nothing.
 //
-// Where the system's accent color is read: Linux – the desktop portal (org.freedesktop.appearance
-// accent-color, KDE and GNOME); Windows – Qt's palette (the system accent color). Android follows with the
-// Android build.
+// Where the system's colors are read: Android 14+ – the system's own color roles (android.R.color.system_*),
+// its key color and contrast; Linux – the desktop portal (org.freedesktop.appearance accent-color, KDE and
+// GNOME); Windows – Qt's palette (the system accent color).
 
 #pragma once
 
@@ -25,7 +25,14 @@
 #define M3E_COLOR_PORTAL 1
 #endif
 
+#ifdef Q_OS_ANDROID
+#include <QJniEnvironment>
+#include <QJniObject>
+#endif
+
+#include <algorithm>
 #include <array>
+#include <tuple>
 #include <cstddef>
 #include <cstdint>
 
@@ -53,6 +60,8 @@ bool m3e_color_set_settings(M3eColorSettings settings);
 M3eColorAllowed m3e_color_allowed();
 std::size_t m3e_color_presets(uint32_t *out, std::size_t count);
 bool m3e_color_accent_from_unit(double r, double g, double b, uint32_t *out);
+bool m3e_color_set_android(const uint32_t *light, const uint32_t *dark, std::size_t count, uint32_t key, double contrast);
+std::size_t m3e_color_android_resource(std::size_t index, bool dark, char *buf, std::size_t cap);
 }
 
 class ColorBridge : public QObject
@@ -142,6 +151,14 @@ public:
     {
         const QByteArray dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation).toUtf8();
         m3e_color_start(dir.constData(), std::size_t(dir.size()), system());
+#ifdef Q_OS_ANDROID
+        // the system's colors may change while the app is in the background (new wallpaper, other colors)
+        readAndroid();
+        connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive && readAndroid())
+                refresh();
+        });
+#endif
         refresh();
         connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, &ColorBridge::systemChanged);
 #ifdef Q_OS_WIN
@@ -272,6 +289,46 @@ private:
     }
 
     QColor role(std::size_t i) const { return QColor::fromRgba(m_roles[i]); }
+
+#ifdef Q_OS_ANDROID
+    /// Android 14+: the system's color roles (the resources Rust names), its primary key color and its contrast.
+    /// True if the colors change.
+    bool readAndroid()
+    {
+        QJniEnvironment env;
+        QJniObject context(QNativeInterface::QAndroidApplication::context());
+        QJniObject resources = context.callObjectMethod("getResources", "()Landroid/content/res/Resources;");
+        const QJniObject type = QJniObject::fromString(QStringLiteral("color"));
+        const QJniObject package = QJniObject::fromString(QStringLiteral("android"));
+        auto color = [&](const QByteArray &name) -> uint32_t {
+            const jint id = resources.callMethod<jint>("getIdentifier", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I",
+                                                       QJniObject::fromString(QString::fromUtf8(name)).object<jstring>(),
+                                                       type.object<jstring>(), package.object<jstring>());
+            const jint value = id ? context.callMethod<jint>("getColor", "(I)I", id) : 0;
+            env.checkAndClearExceptions();
+            return uint32_t(value);
+        };
+        auto resource = [](std::size_t index, bool dark) {
+            char buf[96];
+            const std::size_t n = m3e_color_android_resource(index, dark, buf, sizeof buf);
+            return QByteArray(buf, qsizetype(std::min(n, sizeof buf)));
+        };
+        std::array<uint32_t, std::tuple_size_v<decltype(m_roles)>> light{}, dark{};
+        for (std::size_t i = 0; i < light.size(); ++i) {
+            light[i] = color(resource(i, false));
+            dark[i] = color(resource(i, true));
+        }
+        const uint32_t key = color("system_palette_key_color_primary_light") & 0xFFFFFFu;
+        // UiModeManager.getContrast(): −1 … 1 (Android 14+)
+        QJniObject uiMode = context.callObjectMethod("getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;",
+                                                     QJniObject::fromString(QStringLiteral("uimode")).object<jstring>());
+        double contrast = 0;
+        if (uiMode.isValid())
+            contrast = uiMode.callMethod<jfloat>("getContrast");
+        env.checkAndClearExceptions();
+        return m3e_color_set_android(light.data(), dark.data(), light.size(), key, contrast);
+    }
+#endif
 
     M3eColorSystem system() const
     {

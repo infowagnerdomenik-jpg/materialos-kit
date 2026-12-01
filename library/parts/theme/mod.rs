@@ -3,6 +3,8 @@
 //! So far: shape (corner radius scale, edge of the app) and states (state layer opacities).
 //! The developer sets the shape in `config/theme/shape.toml`; nothing here can be changed by the user.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 mod config {
     include!(concat!(env!("OUT_DIR"), "/config/theme/shape.rs"));
 }
@@ -88,10 +90,21 @@ impl Corner {
     }
 }
 
-/// Corner radius of the device's screen in px, where the system provides one.
-/// Android (`WindowInsets.getRoundedCorner`) follows with the Android build; desktops provide none.
+/// Corner radius of the device's screen in px (as bits of an f64; NaN = the system provides none).
+/// Android 12+: `WindowInsets.getRoundedCorner` (the bridge reports it); desktops provide none.
+static DEVICE_CORNER: AtomicU64 = AtomicU64::new(f64::NAN.to_bits());
+
 fn device_corner() -> Option<f64> {
-    None
+    let r = f64::from_bits(DEVICE_CORNER.load(Ordering::Relaxed));
+    (r.is_finite() && r > 0.0).then_some(r)
+}
+
+/// The device reports its screen corner radius (px; 0 or less = none). True if the edge of the app changes.
+pub fn set_device_corner(radius: f64) -> bool {
+    let before = edge_radius();
+    let value = if radius.is_finite() && radius > 0.0 { radius } else { f64::NAN };
+    DEVICE_CORNER.store(value.to_bits(), Ordering::Relaxed);
+    edge_radius() != before
 }
 
 /// The edge of the app: the outermost corner radius, from which every element derives its corners
@@ -157,6 +170,12 @@ pub extern "C" fn m3e_theme_edge_radius() -> f64 {
     edge_radius()
 }
 
+/// The device's screen corner radius in px (≤ 0: none). True if the edge of the app changes.
+#[unsafe(no_mangle)]
+pub extern "C" fn m3e_theme_set_device_corner(radius: f64) -> bool {
+    set_device_corner(radius)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn m3e_theme_nested_radius(outer: f64, padding: f64) -> f64 {
     nested_radius(outer, padding)
@@ -198,6 +217,11 @@ mod tests {
     #[test]
     fn edge_and_nesting() {
         // desktop: no device corner → the configured style (example: large_increased = 20)
+        assert_eq!(edge_radius(), 20.0);
+        // a device corner takes over (example: automatic = true), none again → the style
+        assert!(set_device_corner(36.0));
+        assert_eq!(edge_radius(), 36.0);
+        assert!(set_device_corner(0.0));
         assert_eq!(edge_radius(), 20.0);
         assert_eq!(nested_radius(48.0, 14.0), 34.0); // Google's example
         assert_eq!(nested_radius(8.0, 14.0), 0.0);

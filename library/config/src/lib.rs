@@ -150,6 +150,7 @@ impl Config {
         out += &format!("set(M3E_CONFIG_APP_ID {})\n", quote(self.text("app", "id")));
         out += &format!("set(M3E_CONFIG_APP_NAME {})\n", quote(self.text("app", "name")));
         out += &format!("set(M3E_CONFIG_APP_VERSION {})\n", quote(self.text("app", "version")));
+        out += &format!("set(M3E_CONFIG_APP_VERSION_CODE {})\n", version_code(self.text("app", "version")));
         out += &format!("set(M3E_CONFIG_PARTS {})\n", quote(&self.list("parts", "parts").join(";")));
         out += &format!("set(M3E_CONFIG_ICONS {})\n", quote(&self.list("icons", "icons").join(";")));
         out
@@ -172,6 +173,14 @@ impl Config {
         }
         out
     }
+}
+
+/// Android's version code (a growing number) from major.minor.patch: major·10000 + minor·100 + patch
+/// (minor and patch below 100).
+pub fn version_code(version: &str) -> u64 {
+    let parts: Vec<u64> = version.split('.').map(|p| p.parse().unwrap_or(0)).collect();
+    let part = |i: usize| parts.get(i).copied().unwrap_or(0).min(99);
+    parts.first().copied().unwrap_or(0) * 10_000 + part(1) * 100 + part(2)
 }
 
 fn rust_value(kind: &Kind, value: Option<&Value>) -> (String, String) {
@@ -247,6 +256,12 @@ mod tests {
         let config = load(&library_dir().join("config/example"), &library_dir()).unwrap_or_else(|e| panic!("{}", e.join("\n")));
         assert!(config.files.contains_key("theme/shape"));
         assert!(config.cmake().contains("set(M3E_CONFIG_APP_ID \"org.example.Example\")"));
+    }
+
+    #[test]
+    fn android_version_code() {
+        assert_eq!(version_code("1.0.0"), 10_000);
+        assert_eq!(version_code("2.13.7"), 21_307);
     }
 
     #[test]

@@ -102,11 +102,32 @@ pub struct Settings {
 }
 
 /// What the system says.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, PartialEq, Debug, Default)]
 pub struct System {
     pub dark: bool,
     /// Accent color 0xRRGGBB, if the system has one.
     pub accent: Option<u32>,
+    /// Contrast set in the system, −1 … 1 (Android 14+: UiModeManager.getContrast; elsewhere 0).
+    pub contrast: f64,
+    /// Android 14+: the system's own color roles (Material You), light and dark, in the order of `ROLES`.
+    pub android: Option<AndroidColors>,
+}
+
+/// The system's color roles on Android (0xAARRGGBB; `None` where Android has no such role).
+#[derive(Clone, PartialEq, Debug)]
+pub struct AndroidColors {
+    pub light: [Option<u32>; ROLES.len()],
+    pub dark: [Option<u32>; ROLES.len()],
+    /// The key color of the system's primary palette (0xRRGGBB), the source of the system's scheme.
+    pub key: Option<u32>,
+}
+
+/// Name of Android's color resource for a role (`android.R.color.*`, API 34): `system_<role>_light` /
+/// `_dark`; the fixed roles have one value for both (`system_primary_fixed`).
+/// Source: https://developer.android.com/reference/android/R.color
+pub fn android_resource(role: Role, dark: bool) -> String {
+    let name = role.name();
+    if name.contains("fixed") { format!("system_{name}") } else { format!("system_{name}_{}", if dark { "dark" } else { "light" }) }
 }
 
 fn parse_color(text: &str) -> Option<u32> {
@@ -212,7 +233,7 @@ impl Settings {
 }
 
 /// Dark? From the setting, or from the system when automatic.
-pub fn is_dark(settings: Settings, system: System) -> bool {
+pub fn is_dark(settings: Settings, system: &System) -> bool {
     match settings.brightness {
         Brightness::Automatic => system.dark,
         Brightness::Light => false,
@@ -223,9 +244,11 @@ pub fn is_dark(settings: Settings, system: System) -> bool {
 /// Google blue: replaces (nearly) grey system colors, as Android does (AOSP `ColorScheme`).
 const GOOGLE_BLUE: u32 = 0x1B6EF3;
 
-/// The source color that applies: the system's accent (if chosen and available), else the user's color.
-pub fn source_color(settings: Settings, system: System) -> u32 {
-    match (settings.source, system.accent) {
+/// The source color that applies: the system's key color or accent (if chosen and available), else the
+/// user's color.
+pub fn source_color(settings: Settings, system: &System) -> u32 {
+    let system_color = system.android.as_ref().and_then(|a| a.key).or(system.accent);
+    match (settings.source, system_color) {
         (Source::System, Some(accent)) => {
             if Hct::new(Rgb::from_u32(accent)).get_chroma() < 5.0 { GOOGLE_BLUE } else { accent }
         }
@@ -235,19 +258,30 @@ pub fn source_color(settings: Settings, system: System) -> u32 {
 
 /// The scheme: Tonal Spot, newest spec (Google uses 2025 for Tonal Spot), phone platform everywhere – the
 /// app looks the same on every system.
-pub fn scheme(seed: u32, dark: bool) -> DynamicScheme {
-    SchemeTonalSpot::with_spec(Hct::new(Rgb::from_u32(seed)), dark, Some(0.0), SpecVersion::Spec2026, Platform::Phone).scheme
+pub fn scheme(seed: u32, dark: bool, contrast: f64) -> DynamicScheme {
+    SchemeTonalSpot::with_spec(Hct::new(Rgb::from_u32(seed)), dark, Some(contrast.clamp(-1.0, 1.0)), SpecVersion::Spec2026, Platform::Phone)
+        .scheme
 }
 
-/// All roles as 0xAARRGGBB, in the order of `ROLES`; with AMOLED in dark mode the background is black.
-pub fn roles(settings: Settings, system: System) -> [u32; ROLES.len()] {
+/// All roles as 0xAARRGGBB, in the order of `ROLES`. With the system's colors on Android, Android's own
+/// roles take precedence (they are the system's scheme); roles Android lacks are computed from its key color.
+/// With AMOLED in dark mode the background is black.
+pub fn roles(settings: Settings, system: &System) -> [u32; ROLES.len()] {
     let dark = is_dark(settings, system);
-    let scheme = scheme(source_color(settings, system), dark);
+    let scheme = scheme(source_color(settings, system), dark, system.contrast);
     let mut out = ROLES.map(|role| {
         let c = role.color();
         let rgb = c.get_rgb(&scheme);
         (u32::from(c.get_alpha(&scheme)) << 24) | (u32::from(rgb.red) << 16) | (u32::from(rgb.green) << 8) | u32::from(rgb.blue)
     });
+    if let (Source::System, Some(android)) = (settings.source, &system.android) {
+        let values = if dark { &android.dark } else { &android.light };
+        for (slot, value) in out.iter_mut().zip(values) {
+            if let Some(v) = value {
+                *slot = *v;
+            }
+        }
+    }
     if settings.amoled && dark {
         amoled(&mut out);
     }
@@ -312,7 +346,7 @@ pub unsafe extern "C" fn m3e_color_start(dir: *const u8, len: usize, system: Sys
     let dir = unsafe { std::str::from_utf8(std::slice::from_raw_parts(dir, len)) }.unwrap_or("");
     let file = (!dir.is_empty()).then(|| Path::new(dir).join("color.toml"));
     let settings = file.as_deref().map_or_else(Settings::defaults, Settings::load);
-    *state() = Some(State { settings, system: system.into(), file });
+    *state() = Some(State { settings, system: system.apply(System::default()), file });
 }
 
 /// What the system says, for the bridge (`has_accent` = 0: no accent color).
@@ -324,9 +358,10 @@ pub struct SystemC {
     pub accent: u32,
 }
 
-impl From<SystemC> for System {
-    fn from(s: SystemC) -> System {
-        System { dark: s.dark, accent: s.has_accent.then_some(s.accent & 0xFF_FFFF) }
+impl SystemC {
+    /// The desktop's values on top of what is known (Android's colors and the contrast stay).
+    fn apply(self, base: System) -> System {
+        System { dark: self.dark, accent: self.has_accent.then_some(self.accent & 0xFF_FFFF), ..base }
     }
 }
 
@@ -334,10 +369,49 @@ impl From<SystemC> for System {
 #[unsafe(no_mangle)]
 pub extern "C" fn m3e_color_set_system(system: SystemC) -> bool {
     with_state(|s| {
-        let before = roles(s.settings, s.system);
-        s.system = system.into();
-        roles(s.settings, s.system) != before
+        let before = roles(s.settings, &s.system);
+        s.system = system.apply(s.system.clone());
+        roles(s.settings, &s.system) != before
     })
+}
+
+/// Android 14+: the system's color roles (`light`/`dark`: `count` values in the order of `ROLES`, 0 = Android
+/// has no such role), the key color of its primary palette (0 = none) and its contrast (−1 … 1).
+/// True if the colors change.
+///
+/// # Safety
+/// `light` and `dark` point to `count` values each.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn m3e_color_set_android(light: *const u32, dark: *const u32, count: usize, key: u32, contrast: f64) -> bool {
+    let read = |ptr: *const u32| {
+        let values = unsafe { std::slice::from_raw_parts(ptr, count.min(ROLES.len())) };
+        let mut out = [None; ROLES.len()];
+        for (slot, v) in out.iter_mut().zip(values) {
+            *slot = (*v != 0).then_some(*v);
+        }
+        out
+    };
+    let android = AndroidColors { light: read(light), dark: read(dark), key: (key != 0).then_some(key & 0xFF_FFFF) };
+    with_state(|s| {
+        let before = roles(s.settings, &s.system);
+        s.system.android = Some(android);
+        s.system.contrast = if contrast.is_finite() { contrast.clamp(-1.0, 1.0) } else { 0.0 };
+        roles(s.settings, &s.system) != before
+    })
+}
+
+/// Name of Android's color resource for the role at `index` of `ROLES` (UTF-8 into `buf`, returns the length;
+/// 0 for an unknown index). The bridge asks Android for exactly these.
+///
+/// # Safety
+/// `buf` has room for `cap` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn m3e_color_android_resource(index: usize, dark: bool, buf: *mut u8, cap: usize) -> usize {
+    let Some(role) = ROLES.get(index) else { return 0 };
+    let name = android_resource(*role, dark);
+    let n = name.len().min(cap);
+    unsafe { std::ptr::copy_nonoverlapping(name.as_ptr(), buf, n) };
+    name.len()
 }
 
 /// All roles (0xAARRGGBB) in the order of `ROLES` into `out` (room for `ROLES.len()`).
@@ -346,14 +420,14 @@ pub extern "C" fn m3e_color_set_system(system: SystemC) -> bool {
 /// `out` has room for `count` values.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn m3e_color_roles(out: *mut u32, count: usize) {
-    let values = with_state(|s| roles(s.settings, s.system));
+    let values = with_state(|s| roles(s.settings, &s.system));
     let n = count.min(values.len());
     unsafe { std::ptr::copy_nonoverlapping(values.as_ptr(), out, n) };
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn m3e_color_dark() -> bool {
-    with_state(|s| is_dark(s.settings, s.system))
+    with_state(|s| is_dark(s.settings, &s.system))
 }
 
 /// The user's choice, for the bridge.
@@ -459,15 +533,15 @@ mod tests {
     #[test]
     fn source_and_brightness() {
         let manual = Settings { source: Source::Manual, ..Settings::defaults() };
-        let system = System { dark: true, accent: Some(0xFF0000) };
-        assert_eq!(source_color(manual, system), 0x0B57D0);
-        assert_eq!(source_color(Settings::defaults(), system), 0xFF0000);
+        let system = System { dark: true, accent: Some(0xFF0000), ..System::default() };
+        assert_eq!(source_color(manual, &system), 0x0B57D0);
+        assert_eq!(source_color(Settings::defaults(), &system), 0xFF0000);
         // no accent: the app's own color
-        assert_eq!(source_color(Settings::defaults(), System::default()), 0x0B57D0);
+        assert_eq!(source_color(Settings::defaults(), &System::default()), 0x0B57D0);
         // grey accent: Google blue, like Android
-        assert_eq!(source_color(Settings::defaults(), System { dark: false, accent: Some(0x808080) }), GOOGLE_BLUE);
-        assert!(is_dark(Settings::defaults(), system));
-        assert!(!is_dark(Settings { brightness: Brightness::Light, ..Settings::defaults() }, system));
+        assert_eq!(source_color(Settings::defaults(), &System { accent: Some(0x808080), ..System::default() }), GOOGLE_BLUE);
+        assert!(is_dark(Settings::defaults(), &system));
+        assert!(!is_dark(Settings { brightness: Brightness::Light, ..Settings::defaults() }, &system));
     }
 
     #[test]
@@ -475,7 +549,7 @@ mod tests {
         // Google (dynamic_scheme.ts, maybeFallbackSpecVersion): Tonal Spot asked for 2026 uses 2025
         for seed in [0x0B57D0, 0xFF0000, 0x34A853, 0x6750A4] {
             for dark in [false, true] {
-                let ours = scheme(seed, dark);
+                let ours = scheme(seed, dark, 0.0);
                 let google = SchemeTonalSpot::with_spec(Hct::new(Rgb::from_u32(seed)), dark, Some(0.0), SpecVersion::Spec2025, Platform::Phone).scheme;
                 for role in ROLES {
                     assert_eq!(role.color().get_rgb(&ours), role.color().get_rgb(&google), "{}", role.name());
@@ -490,10 +564,10 @@ mod tests {
         let s = SchemeTonalSpot::with_spec(Hct::new(Rgb::from_u32(0xFF0000)), true, Some(0.0), SpecVersion::Spec2021, Platform::Phone).scheme;
         assert_eq!(Role::PrimaryFixed.color().get_rgb(&s), Rgb::from_u32(0xFFDAD4));
         assert_eq!(Role::OnTertiaryFixedVariant.color().get_rgb(&s), Rgb::from_u32(0x564419));
-        let r = roles(Settings { source: Source::Manual, seed: 0xFF0000, brightness: Brightness::Dark, amoled: false }, System::default());
+        let r = roles(Settings { source: Source::Manual, seed: 0xFF0000, brightness: Brightness::Dark, amoled: false }, &System::default());
         assert!(r.iter().all(|c| c >> 24 == 0xFF));
         assert_eq!(role(&r, Role::Surface), {
-            let rgb = Role::Surface.color().get_rgb(&scheme(0xFF0000, true));
+            let rgb = Role::Surface.color().get_rgb(&scheme(0xFF0000, true, 0.0));
             0xFF00_0000 | (u32::from(rgb.red) << 16) | (u32::from(rgb.green) << 8) | u32::from(rgb.blue)
         });
     }
@@ -501,9 +575,27 @@ mod tests {
     #[test]
     fn amoled_only_in_dark() {
         let dark = Settings { source: Source::Manual, brightness: Brightness::Dark, amoled: true, ..Settings::defaults() };
-        assert_eq!(role(&roles(dark, System::default()), Role::Surface), 0xFF00_0000);
+        assert_eq!(role(&roles(dark, &System::default()), Role::Surface), 0xFF00_0000);
         let light = Settings { brightness: Brightness::Light, ..dark };
-        assert_ne!(role(&roles(light, System::default()), Role::Surface), 0xFF00_0000);
+        assert_ne!(role(&roles(light, &System::default()), Role::Surface), 0xFF00_0000);
+    }
+
+    #[test]
+    fn android_roles_take_precedence() {
+        let mut light = [None; ROLES.len()];
+        light[ROLES.iter().position(|r| *r == Role::Primary).unwrap()] = Some(0xFF11_2233);
+        let android = AndroidColors { light, dark: [None; ROLES.len()], key: Some(0x34A853) };
+        let system = System { android: Some(android), ..System::default() };
+        let light_system = Settings { brightness: Brightness::Light, ..Settings::defaults() };
+        let r = roles(light_system, &system);
+        assert_eq!(role(&r, Role::Primary), 0xFF11_2233);
+        // the rest from Android's key color
+        assert_eq!(source_color(light_system, &system), 0x34A853);
+        // own color chosen: Android's roles do not apply
+        let own = Settings { source: Source::Manual, ..light_system };
+        assert_ne!(role(&roles(own, &system), Role::Primary), 0xFF11_2233);
+        assert_eq!(android_resource(Role::OnPrimaryContainer, true), "system_on_primary_container_dark");
+        assert_eq!(android_resource(Role::PrimaryFixedDim, false), "system_primary_fixed_dim");
     }
 
     #[test]

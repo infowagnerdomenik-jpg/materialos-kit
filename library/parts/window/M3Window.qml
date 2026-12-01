@@ -3,6 +3,10 @@
 //
 // Title bar and main page sit in a shared frame: its corners are round (radius from Rust) and become
 // square when the window fills the screen. The frame will be extended further.
+//
+// Android: no window of its own – the app fills the screen and draws under the transparent system bars
+// (edge to edge); title bar and main page keep clear of them (SafeArea), their background runs underneath.
+// The icons of the system bars follow the app's light or dark colors.
 
 import QtQuick
 import QtQuick.Effects
@@ -22,7 +26,14 @@ Window {
     title: M3App.name
     visible: true
     color: "transparent"
-    flags: Qt.Window | Qt.FramelessWindowHint
+    flags: M3WindowBridge.framed ? (Qt.Window | Qt.FramelessWindowHint)
+                                 : (Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint)
+
+    Component.onCompleted: M3WindowBridge.setSystemBarsDark(M3Color.dark)
+    Connections {
+        target: M3Color
+        function onChanged() { M3WindowBridge.setSystemBarsDark(M3Color.dark) }
+    }
 
     /// The shared frame of title bar and main page.
     Item {
@@ -50,6 +61,10 @@ Window {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
+            // keep clear of the system bars and cutouts (Android; 0 on the desktop)
+            anchors.bottomMargin: frame.SafeArea.margins.bottom
+            anchors.leftMargin: frame.SafeArea.margins.left
+            anchors.rightMargin: frame.SafeArea.margins.right
             sourceComponent: window.page
         }
 
@@ -59,6 +74,9 @@ Window {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
+            anchors.topMargin: frame.SafeArea.margins.top
+            anchors.leftMargin: frame.SafeArea.margins.left
+            anchors.rightMargin: frame.SafeArea.margins.right
             sourceComponent: window.titleBar
         }
     }
