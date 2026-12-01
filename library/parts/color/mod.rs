@@ -337,6 +337,17 @@ fn with_state<T>(f: impl FnOnce(&mut State) -> T) -> T {
     f(s)
 }
 
+/// The roles of the running app right now (0xAARRGGBB, order of `ROLES`) – for parts that compare colors,
+/// e.g. the contrast of a surface to what it lies on.
+pub fn current_roles() -> [u32; ROLES.len()] {
+    with_state(|s| roles(s.settings, &s.system))
+}
+
+/// Index of a role in `ROLES` by its name (`surface_container_highest`); None if there is no such role.
+pub fn role_index(name: &str) -> Option<usize> {
+    ROLES.iter().position(|r| r.name() == name)
+}
+
 // ── C interface ──
 
 /// Starts the colors: data folder of the app (UTF-8; empty = do not store) and what the system says.

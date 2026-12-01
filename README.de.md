@@ -27,6 +27,8 @@ library/              die Bibliothek M3E
                       (expressive oder standard); folgt der Animationsgeschwindigkeit des Systems
     interaction/      M3Interaction: Zustände, Zeiger/Touch/Tastatur, langes Drücken, Bedienungshilfen,
                       Ripple, Haptik – der Baustein, über den jedes Element bedient wird
+    surface/          M3Surface: die Fläche jedes Elements – Farbrolle nach Kontrast zum Untergrund,
+                      Inhaltsfarben, Schatten, Blur-Option, Rand, Zustandsebene, Ripples, Fokus
     shape/            M3Corners: Ecken einzeln – Stufe der Skala oder eigener px-Wert, animiert
     overlay/          Ebene eines Fensters für Pop-ups (Menüs): Fenster und Pop-ups finden sich darüber
     blur/             M3Blur: weichgezeichnete Ansicht dessen, was dahinter liegt – nur Option eines Elements
@@ -200,6 +202,24 @@ M3Interaction { name: qsTr("app.save"); onActivated: … }
 
 ```qml
 M3Corners { id: corners; shape: pressed ? "small" : "full"; width: w; height: h }
+```
+
+- **`M3Surface`**: die Fläche eines Elements. Sie findet ihren Untergrund (die Fläche darüber; ganz oben
+  `surface` des Fensters; Pop-ups: angegeben) und wählt ihre Farbrolle aus unseren Farben: den Standard des
+  Elements, wenn er sich genug abhebt, sonst die nächstkräftigere Rolle seiner Familie (Flächen: low → … →
+  highest; Akzente: container → fixed dim → Akzent). Genug = mindestens der Kontrast von
+  `surface_container_highest` auf `surface` im aktiven Schema; ein Schatten zählt nie. Eine hingeschriebene
+  Rolle (`color: "…"`) gilt immer und warnt im Protokoll bei zu wenig Kontrast (`acceptLowContrast: true`,
+  wenn gewollt). Sie gibt ihrem Inhalt `contentColor` und `contentVariantColor`, zeichnet Googles Schatten
+  (`elevation`), die Form je Zustand (`shape`, `pressedShape` …), Rand, Zustandsebene und Ripples ihrer
+  `interaction` und den Fokus – einen Ring (Googles Inset-Ring) nur mit Blur (`blur: true`).
+
+```qml
+M3Surface {
+    defaultColor: "surface_container_highest"; shape: "large"; elevation: 2
+    interaction: M3Interaction { name: qsTr("app.open") }
+    M3Icon { name: "folder"; color: parent.contentColor }
+}
 ```
 
 ## Schrift-Rollen und Erhöhung

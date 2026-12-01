@@ -27,6 +27,8 @@ library/              the M3E library
                       (expressive or standard); follows the system's animation speed
     interaction/      M3Interaction: states, pointer/touch/keyboard, long press, accessibility, ripple,
                       haptic feedback – the building block every element uses for being operated
+    surface/          M3Surface: the area of every element – color role by contrast to what it lies on,
+                      content colors, shadows, blur option, outline, state layer, ripples, focus
     shape/            M3Corners: corners one by one – a style of the scale or own px, animated
     overlay/          a window's layer for pop-ups (menus): window and pop-ups find each other through it
     blur/             M3Blur: a softened view of what lies behind – only ever an option of an element
@@ -198,6 +200,24 @@ M3Interaction { name: qsTr("app.save"); onActivated: … }
 
 ```qml
 M3Corners { id: corners; shape: pressed ? "small" : "full"; width: w; height: h }
+```
+
+- **`M3Surface`**: the area of an element. It finds what it lies on (the surface above it; the window's
+  `surface` at the top; pop-ups: given) and chooses its color role in our colors: the element's default if it
+  stands out enough, otherwise the next stronger role of its family (surfaces: low → … → highest; accents:
+  container → fixed dim → the accent). Enough = at least the contrast of `surface_container_highest` on
+  `surface` in the scheme in use; a shadow never counts. A role written down (`color: "…"`) always applies and
+  warns in the log if it stands out too little (`acceptLowContrast: true` when meant so). It gives its content
+  `contentColor` and `contentVariantColor`, draws Google's shadows (`elevation`), the shape per state
+  (`shape`, `pressedShape` …), outline, state layer and ripples of its `interaction`, and the focus – a ring
+  (Google's inset ring) only when blurred (`blur: true`).
+
+```qml
+M3Surface {
+    defaultColor: "surface_container_highest"; shape: "large"; elevation: 2
+    interaction: M3Interaction { name: qsTr("app.open") }
+    M3Icon { name: "folder"; color: parent.contentColor }
+}
 ```
 
 ## Type roles and elevation
