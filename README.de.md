@@ -207,8 +207,9 @@ M3Corners { id: corners; shape: pressed ? "small" : "full"; width: w; height: h 
 - `M3Font.font(M3Font.BodyLarge)` liefert Googles Schrift-Rolle (15 Rollen, display large … label small:
   Größe, Zeilenhöhe, Laufweite, Gewicht aus Compose-Tokens); `M3Font.emphasized(…)` den betonten Stil;
   `M3Font.lineHeight(…)` die Zeilenhöhe (mit `lineHeightMode: Text.FixedHeight`).
-- `M3Theme.shadow(level)` liefert den Schatten zu Googles Erhöhungsstufen 0 … 5 (0, 1, 3, 6, 8, 12 dp). Der
-  Schatten selbst ist noch unsere Näherung an einer Stelle, bis zum Schritt „Erhöhung und Schatten“.
+- `M3Theme.shadows(level, width, height)` liefert Googles zwei Schatten einer Erhöhungsstufe 0 … 5 (0, 1, 3, 6,
+  8, 12 dp): Schlüsselschatten (30 %) und Umgebungsschatten (15 %) mit Versatz, Weichheit und Ausdehnung (als
+  Maßstab), aus Material Web; gezeichnet in der Farbrolle `shadow`.
 
 ## Menü
 

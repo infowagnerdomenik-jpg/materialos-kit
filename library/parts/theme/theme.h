@@ -13,6 +13,7 @@
 #include <QScreen>
 #endif
 
+#include <QVariantList>
 #include <QVariantMap>
 
 #include <cstdint>
@@ -28,9 +29,13 @@ double m3e_theme_nested_radius(double outer, double padding);
 double m3e_theme_state_layer_opacity(M3eState state);
 double m3e_theme_disabled_opacity();
 struct M3eShadow {
-    double offsetY, blur, opacity;
+    double offsetY, blur, spread, opacity;
 };
-M3eShadow m3e_theme_shadow(uint32_t level);
+struct M3eShadows {
+    M3eShadow key, ambient;
+};
+M3eShadows m3e_theme_shadows(uint32_t level);
+double m3e_theme_spread_scale(double spread, double width, double height);
 }
 
 class ThemeBridge : public QObject
@@ -78,11 +83,19 @@ public:
         return m3e_theme_state_layer_opacity({hovered, focused, pressed, dragged});
     }
 
-    /// Shadow of an elevation level 0 … 5 (keys offsetY, blur, opacity; color: M3Color.shadow).
-    Q_INVOKABLE QVariantMap shadow(int level) const
+    /// The two shadows (Google: key and ambient) of an elevation level 0 … 5 for an element of this size:
+    /// a list of two maps with offsetY, blur, opacity, scale (the spread as a scale); color:
+    /// M3Color.shadow.
+    Q_INVOKABLE QVariantList shadows(int level, double width, double height) const
     {
-        const M3eShadow s = m3e_theme_shadow(uint32_t(qMax(0, level)));
-        return {{QStringLiteral("offsetY"), s.offsetY}, {QStringLiteral("blur"), s.blur}, {QStringLiteral("opacity"), s.opacity}};
+        const M3eShadows s = m3e_theme_shadows(uint32_t(qMax(0, level)));
+        QVariantList out;
+        for (const M3eShadow &one : {s.key, s.ambient}) {
+            out.append(QVariantMap{{QStringLiteral("offsetY"), one.offsetY}, {QStringLiteral("blur"), one.blur},
+                                   {QStringLiteral("opacity"), one.opacity},
+                                   {QStringLiteral("scale"), m3e_theme_spread_scale(one.spread, width, height)}});
+        }
+        return out;
     }
 
 signals:

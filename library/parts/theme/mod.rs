@@ -166,28 +166,66 @@ pub fn state_layer_opacity(state: State) -> f64 {
 /// Source: https://m3.material.io/styles/elevation/tokens
 pub const ELEVATION: [f64; 6] = [0.0, 1.0, 3.0, 6.0, 8.0, 12.0];
 
-/// The shadow under an element, drawn in the color role `shadow`.
+/// One shadow, drawn in the color role `shadow`: offset down, blur, spread (px) and opacity.
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Shadow {
     pub offset_y: f64,
     pub blur: f64,
+    pub spread: f64,
     pub opacity: f64,
 }
 
-/// Shadow of an elevation level (0 … 5). Our approximation of Google's shadow, in this one place until the
-/// step "Erhöhung und Schatten" (Notion, Grundlagen): offset down = elevation / 2, blur = elevation · 2,
-/// opacity 0.3 (none at level 0).
-pub fn shadow(level: u32) -> Shadow {
-    let e = ELEVATION[(level as usize).min(ELEVATION.len() - 1)];
-    Shadow { offset_y: e / 2.0, blur: e * 2.0, opacity: if e > 0.0 { 0.3 } else { 0.0 } }
+/// Google draws two shadows per elevation level: the key shadow (30 %) and the ambient shadow (15 %).
+/// Source: Material Web `elevation/internal/_elevation.scss` (box-shadows per level 0 … 5).
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Shadows {
+    pub key: Shadow,
+    pub ambient: Shadow,
+}
+
+const fn s(offset_y: f64, blur: f64, spread: f64, opacity: f64) -> Shadow {
+    Shadow { offset_y, blur, spread, opacity }
+}
+
+const KEY: f64 = 0.3;
+const AMBIENT: f64 = 0.15;
+
+/// Levels 0 … 5: (key, ambient).
+const SHADOWS: [Shadows; 6] = [
+    Shadows { key: s(0.0, 0.0, 0.0, 0.0), ambient: s(0.0, 0.0, 0.0, 0.0) },
+    Shadows { key: s(1.0, 2.0, 0.0, KEY), ambient: s(1.0, 3.0, 1.0, AMBIENT) },
+    Shadows { key: s(1.0, 2.0, 0.0, KEY), ambient: s(2.0, 6.0, 2.0, AMBIENT) },
+    Shadows { key: s(1.0, 3.0, 0.0, KEY), ambient: s(4.0, 8.0, 3.0, AMBIENT) },
+    Shadows { key: s(2.0, 3.0, 0.0, KEY), ambient: s(6.0, 10.0, 4.0, AMBIENT) },
+    Shadows { key: s(4.0, 4.0, 0.0, KEY), ambient: s(8.0, 12.0, 6.0, AMBIENT) },
+];
+
+/// The two shadows of an elevation level (0 … 5; higher = 5).
+pub fn shadows(level: u32) -> Shadows {
+    SHADOWS[(level as usize).min(SHADOWS.len() - 1)]
+}
+
+/// Scale of a shadow's shape for its spread: Qt's shadow has no spread, only one scale for both sides – the
+/// shape grows by `spread` px on each side of the mean side length (exact for squares, within a pixel for
+/// usual elements).
+pub fn spread_scale(spread: f64, width: f64, height: f64) -> f64 {
+    let mean = (width + height) / 2.0;
+    if mean > 0.0 { (mean + 2.0 * spread) / mean } else { 1.0 }
 }
 
 // ── C interface ──
 
 #[unsafe(no_mangle)]
-pub extern "C" fn m3e_theme_shadow(level: u32) -> Shadow {
-    shadow(level)
+pub extern "C" fn m3e_theme_shadows(level: u32) -> Shadows {
+    shadows(level)
+}
+
+/// Scale for a shadow's spread (see `spread_scale`).
+#[unsafe(no_mangle)]
+pub extern "C" fn m3e_theme_spread_scale(spread: f64, width: f64, height: f64) -> f64 {
+    spread_scale(spread, width, height)
 }
 
 
@@ -259,11 +297,14 @@ mod tests {
     }
 
     #[test]
-    fn elevation_levels() {
+    fn googles_shadows() {
         assert_eq!(ELEVATION[2], 3.0);
-        assert_eq!(shadow(0).opacity, 0.0);
-        assert_eq!(shadow(2), Shadow { offset_y: 1.5, blur: 6.0, opacity: 0.3 });
-        assert_eq!(shadow(99).blur, 24.0);
+        assert_eq!(shadows(0).key.opacity, 0.0);
+        // level 2 (menus): key 0 1px 2px 0 at 30 %, ambient 0 2px 6px 2px at 15 %
+        assert_eq!(shadows(2), Shadows { key: s(1.0, 2.0, 0.0, 0.3), ambient: s(2.0, 6.0, 2.0, 0.15) });
+        assert_eq!(shadows(99), shadows(5));
+        assert_eq!(spread_scale(2.0, 100.0, 100.0), 1.04);
+        assert_eq!(spread_scale(2.0, 0.0, 0.0), 1.0);
     }
 
     #[test]

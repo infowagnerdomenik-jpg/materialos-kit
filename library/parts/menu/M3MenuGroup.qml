@@ -65,6 +65,38 @@ Item {
         threshold: 0.05
     }
 
+    // Google's two shadows (key and ambient) of the group's elevation, under the surface
+    Repeater {
+        model: M3Theme.shadows(group.metrics.groupElevation, group.width, group.height)
+        delegate: Item {
+            id: shadowLayer
+            required property var modelData
+            anchors.fill: parent
+            visible: shadowLayer.modelData.opacity > 0
+            layer.enabled: shadowLayer.visible
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: M3Color.shadow
+                shadowOpacity: shadowLayer.modelData.opacity
+                shadowVerticalOffset: shadowLayer.modelData.offsetY
+                shadowHorizontalOffset: 0
+                shadowScale: shadowLayer.modelData.scale
+                shadowBlur: 1.0
+                blurMax: Math.max(1, Math.round(shadowLayer.modelData.blur))
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: M3Color.roles[group.colors.containerRole]
+                topLeftRadius: top.value
+                topRightRadius: top.value
+                bottomLeftRadius: bottom.value
+                bottomRightRadius: bottom.value
+                antialiasing: true
+            }
+        }
+    }
+
     // option: blurred background under the see-through surface (never glass)
     M3Blur {
         anchors.fill: parent
@@ -76,11 +108,10 @@ Item {
         bottomRightRadius: bottom.value
     }
 
-    // surface with its shadow (elevation from Rust)
+    // the surface
     Rectangle {
         id: surface
 
-        readonly property var shadow: M3Theme.shadow(group.metrics.groupElevation)
         readonly property color role: M3Color.roles[group.colors.containerRole]
 
         anchors.fill: parent
@@ -90,16 +121,6 @@ Item {
         bottomLeftRadius: bottom.value
         bottomRightRadius: bottom.value
         antialiasing: true
-        layer.enabled: surface.shadow.opacity > 0
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: M3Color.shadow
-            shadowOpacity: surface.shadow.opacity
-            shadowVerticalOffset: surface.shadow.offsetY
-            shadowHorizontalOffset: 0
-            shadowBlur: 1.0
-            blurMax: Math.max(1, Math.round(surface.shadow.blur))
-        }
     }
 
     Item {

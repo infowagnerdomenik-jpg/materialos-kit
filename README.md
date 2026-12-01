@@ -205,8 +205,9 @@ M3Corners { id: corners; shape: pressed ? "small" : "full"; width: w; height: h 
 - `M3Font.font(M3Font.BodyLarge)` gives Google's type role (15 roles, display large … label small: size, line
   height, tracking, weight from Compose's type scale tokens); `M3Font.emphasized(…)` the emphasized style;
   `M3Font.lineHeight(…)` the line height (use with `lineHeightMode: Text.FixedHeight`).
-- `M3Theme.shadow(level)` gives the shadow of Google's elevation levels 0 … 5 (0, 1, 3, 6, 8, 12 dp). The
-  shadow itself is still our approximation in one place, until the step "elevation and shadow".
+- `M3Theme.shadows(level, width, height)` gives Google's two shadows of an elevation level 0 … 5 (0, 1, 3, 6,
+  8, 12 dp): the key shadow (30 %) and the ambient shadow (15 %) with offset, blur and spread (as a scale),
+  from Material Web; drawn in the color role `shadow`.
 
 ## Menu
 
