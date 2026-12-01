@@ -9,7 +9,7 @@
 //! "vibrant" colors – we have no inherited content color); touch target of 48 only on touch devices.
 
 use crate::color::ROLES;
-use crate::theme::{self, Corner, State};
+use crate::theme::Corner;
 use material_color::dynamic_color::Role;
 
 /// Size of the button (Google: extra small … extra large).
@@ -201,78 +201,38 @@ pub fn corners(size: Size, shape: Shape) -> Corners {
     }
 }
 
-/// Corner style in a state: pressed before selected before rest (`shapeByInteraction`). The change is
-/// animated with the motion "default, effects" – on purpose without overshoot (Google, `IconButton.kt`).
-pub fn corner(corners: Corners, pressed: bool, selected: bool) -> Corner {
-    if pressed {
-        corners.pressed
-    } else if selected {
-        corners.selected
-    } else {
-        corners.rest
-    }
-}
-
-/// A color role with an opacity; `None` = nothing is drawn.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Paint {
-    pub role: Option<Role>,
-    pub opacity: f64,
-}
-
-impl Paint {
-    const NONE: Paint = Paint { role: None, opacity: 0.0 };
-    const fn full(role: Role) -> Paint {
-        Paint { role: Some(role), opacity: 1.0 }
-    }
-}
-
-/// Container, content (icon and state layer) and outline of a button.
+/// The roles of a button (enabled; disabled is the surface's rule: content `on_surface` 38 %, an own
+/// color `on_surface` 10 %): its own color (None = none, it shows what it lies on), a content role written
+/// down (None = the one matching the color) and the outline.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Colors {
-    pub container: Paint,
-    pub content: Paint,
-    pub outline: Paint,
+    pub container: Option<Role>,
+    pub content: Option<Role>,
+    pub outline: Option<Role>,
 }
 
-/// Colors of a style. `toggle`: the button switches on and off (then `selected` counts).
-pub fn colors(style: Style, toggle: bool, selected: bool, enabled: bool) -> Colors {
+/// Colors of a style (`<Style>IconButtonTokens`). `toggle`: the button switches on and off (then `selected`
+/// counts).
+pub fn colors(style: Style, toggle: bool, selected: bool) -> Colors {
     use Role::*;
     let on = toggle && selected;
     let off = toggle && !selected;
-    if !enabled {
-        let content = Paint { role: Some(OnSurface), opacity: theme::DISABLED_OPACITY };
-        let filled_container = Paint { role: Some(OnSurface), opacity: DISABLED_CONTAINER_OPACITY };
-        return match style {
-            Style::Standard => Colors { container: Paint::NONE, content, outline: Paint::NONE },
-            Style::Filled | Style::Tonal => Colors { container: filled_container, content, outline: Paint::NONE },
-            Style::Outlined if on => Colors { container: filled_container, content, outline: Paint::NONE },
-            Style::Outlined => Colors { container: Paint::NONE, content, outline: Paint::full(OutlineVariant) },
-        };
-    }
     let (container, content, outline) = match style {
-        Style::Standard if on => (None, Primary, None),
-        Style::Standard => (None, OnSurfaceVariant, None),
-        Style::Filled if off => (Some(SurfaceContainer), OnSurfaceVariant, None),
-        Style::Filled => (Some(Primary), OnPrimary, None),
-        Style::Tonal if on => (Some(Secondary), OnSecondary, None),
-        Style::Tonal => (Some(SecondaryContainer), OnSecondaryContainer, None),
-        Style::Outlined if on => (Some(InverseSurface), InverseOnSurface, None),
-        Style::Outlined => (None, OnSurfaceVariant, Some(OutlineVariant)),
+        Style::Standard if on => (None, Some(Primary), None),
+        Style::Standard => (None, Some(OnSurfaceVariant), None),
+        Style::Filled if off => (Some(SurfaceContainer), Some(OnSurfaceVariant), None),
+        Style::Filled => (Some(Primary), None, None),
+        Style::Tonal if on => (Some(Secondary), None, None),
+        Style::Tonal => (Some(SecondaryContainer), None, None),
+        Style::Outlined if on => (Some(InverseSurface), None, None),
+        Style::Outlined => (None, Some(OnSurfaceVariant), Some(OutlineVariant)),
     };
-    Colors {
-        container: container.map_or(Paint::NONE, Paint::full),
-        content: Paint::full(content),
-        outline: outline.map_or(Paint::NONE, Paint::full),
-    }
+    Colors { container, content, outline }
 }
-
-/// Opacity of a disabled filled container (`DisabledContainerOpacity`).
-pub const DISABLED_CONTAINER_OPACITY: f64 = 0.10;
 
 // ── C interface ──
 
-/// What the button is and its state. Corner replacements: index of a `Corner`, or −1 for Google's style.
+/// What the button is. Corner replacements: index of a `Corner`, or −1 for Google's style.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct Input {
@@ -282,31 +242,28 @@ pub struct Input {
     pub style: u32,
     pub toggle: bool,
     pub selected: bool,
-    pub enabled: bool,
-    pub state: State,
     pub corner: i32,
     pub pressed_corner: i32,
     pub selected_corner: i32,
 }
 
-/// Everything QML draws. Colors as index into the color roles (`M3Color.roles`), −1 = none.
+/// What the surface of the button is: measures, corner styles at rest, pressed and selected (index of
+/// `Corner`), roles as index of the color roles (container −2 = none, content −1 = matching, outline −1 =
+/// none).
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Look {
     pub metrics: Metrics,
-    pub corner: u32,
+    pub rest_corner: u32,
+    pub pressed_corner: u32,
+    pub selected_corner: u32,
     pub container_role: i32,
-    pub container_opacity: f64,
     pub content_role: i32,
-    pub content_opacity: f64,
     pub outline_role: i32,
-    pub outline_opacity: f64,
-    /// Opacity of the state layer (content color); 0 when disabled.
-    pub state_layer_opacity: f64,
 }
 
-fn role_index(paint: Paint) -> i32 {
-    paint.role.and_then(|r| ROLES.iter().position(|x| *x == r)).map_or(-1, |i| i as i32)
+fn role_index(role: Option<Role>, none: i32) -> i32 {
+    role.and_then(|r| ROLES.iter().position(|x| *x == r)).map_or(none, |i| i as i32)
 }
 
 pub fn look(input: Input) -> Look {
@@ -316,24 +273,15 @@ pub fn look(input: Input) -> Look {
     let style = Style::from_index(input.style).unwrap_or(Style::Standard);
     let replace = |i: i32, default: Corner| u32::try_from(i).ok().and_then(Corner::from_index).unwrap_or(default);
     let google = corners(size, shape);
-    let corners = Corners {
-        rest: replace(input.corner, google.rest),
-        pressed: replace(input.pressed_corner, google.pressed),
-        selected: replace(input.selected_corner, google.selected),
-    };
-    let selected = input.toggle && input.selected;
-    let pressed = input.enabled && input.state.pressed;
-    let colors = colors(style, input.toggle, input.selected, input.enabled);
+    let colors = colors(style, input.toggle, input.selected);
     Look {
         metrics: metrics(size, width),
-        corner: corner(corners, pressed, selected) as u32,
-        container_role: role_index(colors.container),
-        container_opacity: colors.container.opacity,
-        content_role: role_index(colors.content),
-        content_opacity: colors.content.opacity,
-        outline_role: role_index(colors.outline),
-        outline_opacity: colors.outline.opacity,
-        state_layer_opacity: if input.enabled { theme::state_layer_opacity(input.state) } else { 0.0 },
+        rest_corner: replace(input.corner, google.rest) as u32,
+        pressed_corner: replace(input.pressed_corner, google.pressed) as u32,
+        selected_corner: replace(input.selected_corner, google.selected) as u32,
+        container_role: role_index(colors.container, -2),
+        content_role: role_index(colors.content, -1),
+        outline_role: role_index(colors.outline, -1),
     }
 }
 
@@ -354,8 +302,6 @@ mod tests {
             style: style as u32,
             toggle: false,
             selected: false,
-            enabled: true,
-            state: State::default(),
             corner: -1,
             pressed_corner: -1,
             selected_corner: -1,
@@ -378,68 +324,41 @@ mod tests {
             assert_eq!((m.height, m.icon_size, m.width), (h, icon, u), "{size:?}");
             assert_eq!(metrics(size, Width::Narrow).width, n, "{size:?}");
             assert_eq!(metrics(size, Width::Wide).width, w, "{size:?}");
-            // uniform buttons are as wide as high
             assert_eq!(m.width, m.height);
         }
         assert_eq!(metrics(Size::ExtraLarge, Width::Uniform).outline_width, 3.0);
-        // desktop: the visible size reacts to input
         let m = metrics(Size::ExtraSmall, Width::Uniform);
         assert_eq!((m.target_width, m.target_height), (32.0, 32.0));
     }
 
     #[test]
     fn corners_per_state() {
-        let round = corners(Size::Small, Shape::Round);
-        assert_eq!(corner(round, false, false), Corner::Full);
-        assert_eq!(corner(round, true, false), Corner::Small);
-        assert_eq!(corner(round, false, true), Corner::Medium);
-        assert_eq!(corner(round, true, true), Corner::Small); // pressed wins
-        let square = corners(Size::Large, Shape::Square);
-        assert_eq!(corner(square, false, false), Corner::ExtraLarge);
-        assert_eq!(corner(square, false, true), Corner::Full); // selected swaps square → round
-        assert_eq!(corners(Size::Medium, Shape::Round).pressed, Corner::Medium);
-    }
-
-    #[test]
-    fn replaced_corners_and_states() {
-        let mut i = input(Size::Small, Style::Standard);
-        i.state.pressed = true;
-        assert_eq!(look(i).corner, Corner::Small as u32);
+        let l = look(input(Size::Small, Style::Standard));
+        assert_eq!((l.rest_corner, l.pressed_corner, l.selected_corner), (Corner::Full as u32, Corner::Small as u32, Corner::Medium as u32));
+        let mut sq = input(Size::Large, Style::Standard);
+        sq.shape = Shape::Square as u32;
+        let l = look(sq);
+        assert_eq!((l.rest_corner, l.selected_corner), (Corner::ExtraLarge as u32, Corner::Full as u32));
         // no shape change when pressed: replace the pressed style with the rest style
+        let mut i = input(Size::Small, Style::Standard);
         i.pressed_corner = Corner::Full as i32;
-        assert_eq!(look(i).corner, Corner::Full as u32);
-        // a selection only counts for toggles
-        let mut t = input(Size::Small, Style::Standard);
-        t.selected = true;
-        assert_eq!(look(t).corner, Corner::Full as u32);
-        t.toggle = true;
-        assert_eq!(look(t).corner, Corner::Medium as u32);
-        // disabled: no press, no state layer
-        let mut d = input(Size::Small, Style::Filled);
-        d.enabled = false;
-        d.state = State { pressed: true, hovered: true, ..State::default() };
-        let l = look(d);
-        assert_eq!((l.corner, l.state_layer_opacity), (Corner::Full as u32, 0.0));
+        assert_eq!(look(i).pressed_corner, Corner::Full as u32);
+        assert_eq!(corners(Size::Medium, Shape::Round).pressed, Corner::Medium);
     }
 
     #[test]
     fn colors_of_the_styles() {
         use Role::*;
-        let c = colors(Style::Standard, false, false, true);
-        assert_eq!((c.container.role, c.content.role), (None, Some(OnSurfaceVariant)));
-        assert_eq!(colors(Style::Standard, true, true, true).content.role, Some(Primary));
-        assert_eq!(colors(Style::Filled, false, false, true).container.role, Some(Primary));
-        assert_eq!(colors(Style::Filled, true, false, true).container.role, Some(SurfaceContainer));
-        assert_eq!(colors(Style::Tonal, true, true, true).container.role, Some(Secondary));
-        let o = colors(Style::Outlined, false, false, true);
-        assert_eq!((o.container.role, o.outline.role), (None, Some(OutlineVariant)));
-        let o = colors(Style::Outlined, true, true, true);
-        assert_eq!((o.container.role, o.content.role, o.outline.role), (Some(InverseSurface), Some(InverseOnSurface), None));
-        let d = colors(Style::Tonal, false, false, false);
-        assert_eq!((d.container.role, d.container.opacity, d.content.opacity), (Some(OnSurface), 0.10, 0.38));
-        // roles reach QML as index into the color roles
+        let c = colors(Style::Standard, false, false);
+        assert_eq!((c.container, c.content), (None, Some(OnSurfaceVariant)));
+        assert_eq!(colors(Style::Standard, true, true).content, Some(Primary));
+        assert_eq!(colors(Style::Filled, false, false).container, Some(Primary));
+        assert_eq!(colors(Style::Filled, true, false).container, Some(SurfaceContainer));
+        assert_eq!(colors(Style::Tonal, true, true).container, Some(Secondary));
+        let o = colors(Style::Outlined, false, false);
+        assert_eq!((o.container, o.outline), (None, Some(OutlineVariant)));
+        assert_eq!(colors(Style::Outlined, true, true).container, Some(InverseSurface));
         let l = look(input(Size::Small, Style::Standard));
-        assert_eq!(ROLES[l.content_role as usize], OnSurfaceVariant);
-        assert_eq!(l.container_role, -1);
+        assert_eq!((l.container_role, ROLES[l.content_role as usize], l.outline_role), (-2, OnSurfaceVariant, -1));
     }
 }

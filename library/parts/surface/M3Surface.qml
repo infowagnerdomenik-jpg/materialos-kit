@@ -4,8 +4,9 @@
 // the element only says what it is:
 //
 //   M3Surface {
-//       defaultColor: "surface_container_highest"   // the element's default
+//       defaultColor: "surface_container_highest"   // the element's default ("none": no color of its own)
 //       color: ""                                    // written role (app / this place) – always applies
+//       contentColorRole: ""                         // a content role written down (else the matching one)
 //       shape: "full"; pressedShape: "small"
 //       elevation: 2
 //       interaction: myInteraction                   // M3Interaction: state layer, ripples, focus
@@ -22,12 +23,15 @@ import QtQuick.Effects
 M3SurfaceArea {
     id: surface
 
-    /// The element's default role ("surface_container_highest", "secondary_container" …).
+    /// The element's default role ("surface_container_highest", "secondary_container" …; "none": no color of
+    /// its own – it shows what it lies on).
     property string defaultColor: "surface_container"
     /// A role written down by the app or at this place; always applies (warns if it stands out too little).
     property string color: ""
     /// The written role is meant to stand out little: no warning.
     property bool acceptLowContrast: false
+    /// A content role written down (e.g. "primary"); "": the one matching the surface.
+    property string contentColorRole: ""
     /// Name for warnings (e.g. the element's name).
     property string where: "M3Surface"
 
@@ -60,18 +64,21 @@ M3SurfaceArea {
 
     readonly property var choice: M3SurfaceBridge.choose(M3SurfaceBridge.roleIndex(surface.defaultColor),
                                                         M3SurfaceBridge.roleIndex(surface.color),
-                                                        surface.acceptLowContrast, surface.underlay, M3Color.roles)
+                                                        surface.acceptLowContrast,
+                                                        M3SurfaceBridge.roleIndex(surface.contentColorRole),
+                                                        surface.enabledState, surface.underlay, M3Color.roles)
     readonly property color containerColor: M3Color.roles[surface.choice.role]
-    /// Colors for the content on this surface.
+    /// Colors for the content on this surface, and their opacity (disabled: 38 %).
     readonly property color contentColor: M3Color.roles[surface.choice.content]
     readonly property color contentVariantColor: M3Color.roles[surface.choice.contentVariant]
+    readonly property real contentOpacity: surface.choice.contentOpacity
 
     readonly property bool ring: M3SurfaceBridge.focusRing(surface.blur)
     readonly property bool hovered: surface.interaction !== null && surface.interaction.hovered
     readonly property bool pressed: surface.interaction !== null && surface.interaction.pressed
     readonly property bool focusVisible: surface.interaction !== null && surface.interaction.focusVisible
     readonly property bool dragged: surface.interaction !== null && surface.interaction.dragged
-    readonly property bool enabledState: surface.interaction === null || surface.interaction.enabled
+    readonly property bool enabledState: surface.enabled && (surface.interaction === null || surface.interaction.enabled)
 
     readonly property real topLeftRadius: corners.topLeft
     readonly property real topRightRadius: corners.topRight
@@ -124,7 +131,7 @@ M3SurfaceArea {
             id: shadowLayer
             required property var modelData
             anchors.fill: parent
-            visible: shadowLayer.modelData.opacity > 0
+            visible: shadowLayer.modelData.opacity > 0 && surface.choice.filled
             layer.enabled: shadowLayer.visible
             layer.effect: MultiEffect {
                 shadowEnabled: true
@@ -147,7 +154,7 @@ M3SurfaceArea {
     // option: the blurred background under the see-through surface
     M3Blur {
         anchors.fill: parent
-        visible: surface.blur
+        visible: surface.blur && surface.choice.filled
         source: surface.backdrop
         topLeftRadius: corners.topLeft
         topRightRadius: corners.topRight
@@ -155,11 +162,12 @@ M3SurfaceArea {
         bottomLeftRadius: corners.bottomLeft
     }
 
-    // the surface's own color (see-through when blurred)
+    // the surface's own color (see-through when blurred; faint when disabled)
     Shape {
         anchors.fill: parent
+        visible: surface.choice.filled
         color: Qt.rgba(surface.containerColor.r, surface.containerColor.g, surface.containerColor.b,
-                       surface.blur ? M3SurfaceBridge.blurOpacity() : 1.0)
+                       surface.choice.containerOpacity * (surface.blur ? M3SurfaceBridge.blurOpacity() : 1.0))
     }
 
     // outline

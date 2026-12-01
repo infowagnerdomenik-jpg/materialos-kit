@@ -104,6 +104,17 @@ pub unsafe extern "C" fn m3e_shape_radii(text: *const u8, len: usize, width: f64
     ok
 }
 
+/// Name of a corner style by index (`Corner`; static UTF-8, length in `len`; unknown: empty) – a shape text.
+///
+/// # Safety
+/// `len` is valid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn m3e_shape_corner_name(index: u32, len: *mut usize) -> *const u8 {
+    let name = Corner::from_index(index).map_or("", |c| c.name());
+    unsafe { *len = name.len() };
+    name.as_ptr()
+}
+
 /// What is wrong with a shape text (UTF-8 into `buf`, returns the length; 0 = nothing).
 ///
 /// # Safety

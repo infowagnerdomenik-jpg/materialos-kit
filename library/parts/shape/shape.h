@@ -10,10 +10,12 @@
 #include <QtQml/qqmlregistration.h>
 
 #include <cstddef>
+#include <cstdint>
 
 extern "C" {
 bool m3e_shape_radii(const char *text, std::size_t len, double width, double height, double *out);
 std::size_t m3e_shape_error(const char *text, std::size_t len, char *buf, std::size_t cap);
+const char *m3e_shape_corner_name(uint32_t index, std::size_t *len);
 }
 
 class ShapeBridge : public QObject
@@ -37,6 +39,14 @@ public:
             qWarning("M3E shape: %s", QByteArray(buf, qsizetype(n)).constData());
         }
         return {r[0], r[1], r[2], r[3]};
+    }
+
+    /// A corner style (M3Theme.Corner) as shape text ("large").
+    Q_INVOKABLE static QString cornerName(int index)
+    {
+        std::size_t len = 0;
+        const char *name = m3e_shape_corner_name(uint32_t(index), &len);
+        return QString::fromUtf8(name, qsizetype(len));
     }
 
 private:

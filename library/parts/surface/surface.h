@@ -19,7 +19,10 @@
 
 extern "C" {
 struct M3eSurfaceChoice {
-    int32_t role, content, contentVariant;
+    bool filled;
+    int32_t role;
+    double containerOpacity, contentOpacity;
+    int32_t content, contentVariant;
     double contrast;
     bool low, warn;
 };
@@ -29,11 +32,13 @@ struct M3eSurfaceRing {
     double innerWidth, innerInset;
     uint32_t innerRole;
 };
-M3eSurfaceChoice m3e_surface_choose(int32_t defaultRole, int32_t written, bool acceptLowContrast, int32_t underlay);
+M3eSurfaceChoice m3e_surface_choose(int32_t defaultRole, int32_t written, bool acceptLowContrast, int32_t content, bool enabled,
+                                    int32_t underlay);
 int32_t m3e_surface_role_index(const char *name, std::size_t len);
 uint32_t m3e_surface_focus(bool blurred);
 M3eSurfaceRing m3e_surface_ring();
 double m3e_surface_blur_opacity();
+std::size_t m3e_surface_role_name(int32_t index, char *buf, std::size_t cap);
 }
 
 /// M3SurfaceArea: an item with a surface role that the surfaces inside it find as what they lie on. Without
@@ -129,27 +134,32 @@ class SurfaceBridge : public QObject
 public:
     using QObject::QObject;
 
-    /// Index of a role by name ("surface_container_high"); −1 for "" or an unknown name (reported once).
+    /// Index of a role by name ("surface_container_high"); −2 for "none" (no color of its own); −1 for "" or an
+    /// unknown name (reported once).
     Q_INVOKABLE int roleIndex(const QString &name)
     {
         if (name.isEmpty())
             return -1;
         const QByteArray n = name.toUtf8();
         const int i = m3e_surface_role_index(n.constData(), std::size_t(n.size()));
-        if (i < 0 && !m_reported.contains(name)) {
+        if (i == -1 && !m_reported.contains(name)) {
             m_reported.insert(name);
             qWarning("M3E surface: there is no color role '%s'", n.constData());
         }
         return i;
     }
 
-    /// The role of a surface: keys role, content, contentVariant (indices into M3Color.roles), contrast, low,
-    /// warn. `colors` (M3Color.roles) only makes the binding follow color changes.
-    Q_INVOKABLE QVariantMap choose(int defaultRole, int written, bool acceptLowContrast, int underlay, const QVariantList &colors) const
+    /// The role of a surface: keys filled, role, containerOpacity, contentOpacity, content, contentVariant
+    /// (indices into M3Color.roles), contrast, low, warn. `colors` (M3Color.roles) only makes the binding
+    /// follow color changes.
+    Q_INVOKABLE QVariantMap choose(int defaultRole, int written, bool acceptLowContrast, int content, bool enabled, int underlay,
+                                   const QVariantList &colors) const
     {
         Q_UNUSED(colors);
-        const M3eSurfaceChoice c = m3e_surface_choose(defaultRole, written, acceptLowContrast, underlay);
-        return {{QStringLiteral("role"), c.role}, {QStringLiteral("content"), c.content},
+        const M3eSurfaceChoice c = m3e_surface_choose(defaultRole, written, acceptLowContrast, content, enabled, underlay);
+        return {{QStringLiteral("filled"), c.filled}, {QStringLiteral("role"), c.role},
+                {QStringLiteral("containerOpacity"), c.containerOpacity}, {QStringLiteral("contentOpacity"), c.contentOpacity},
+                {QStringLiteral("content"), c.content},
                 {QStringLiteral("contentVariant"), c.contentVariant}, {QStringLiteral("contrast"), c.contrast},
                 {QStringLiteral("low"), c.low}, {QStringLiteral("warn"), c.warn}};
     }
@@ -176,6 +186,14 @@ public:
         return {{QStringLiteral("outerWidth"), r.outerWidth}, {QStringLiteral("outerInset"), r.outerInset},
                 {QStringLiteral("outerRole"), int(r.outerRole)}, {QStringLiteral("innerWidth"), r.innerWidth},
                 {QStringLiteral("innerInset"), r.innerInset}, {QStringLiteral("innerRole"), int(r.innerRole)}};
+    }
+
+    /// Name of a role by index (−2: "none"; −1: "").
+    Q_INVOKABLE static QString roleName(int index)
+    {
+        char buf[64];
+        const std::size_t n = m3e_surface_role_name(index, buf, sizeof buf);
+        return QString::fromUtf8(buf, qsizetype(n));
     }
 
     /// Opacity of a blurred surface's own color.
