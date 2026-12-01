@@ -67,6 +67,21 @@ tools/
 .qmllint.ini          QML check: every warning fails the build
 ```
 
+## Where it is going
+
+The kit is at its very beginning. The big lines – ideas, not promises:
+
+- **Every Material 3 Expressive component**, each one complete: buttons and button groups, lists, switches,
+  sliders, text fields, dialogs, sheets, navigation, loading indicators, date and time pickers …
+- **Shapes that morph**: Google's 35 expressive shapes and the change between them, in Rust.
+- **Pages and layouts**: navigation with predictive back, adaptive layouts for every window size.
+- **Described, not programmed**: pages and settings written as descriptions; behaviour stays in Rust. The
+  design page every app gets is the first of them.
+- **One element, one truth**: the Qt bridge generated from the Rust side.
+- **Every platform**: Linux packages, a Windows installer, later Apple; parts from third parties, made by
+  the same rules as the kit's own.
+- **Built by talking**: the self-describing parts let an app be put together interactively or by an AI agent.
+
 ## Configuration
 
 Everything an app sets lives in `app/config/` as TOML files – one file per concern. What may go into each
@@ -314,6 +329,12 @@ The app names its parts in **one** place (`app/config/parts.toml`). The build se
   across all parts (Qt includes bridge files by name only).
 - If the app uses a part it did not select, the build fails (Rust: function missing; QML: qmllint does
   not find the type).
+
+## License
+
+MIT (see [LICENSE](LICENSE)). Parts of others keep their licenses: Google Sans Flex (SIL OFL 1.1,
+`library/parts/typography`), Material Symbols (Apache 2.0, `library/parts/icons`), material-color (MIT or
+Apache 2.0, `library/material-color`).
 
 ## Building
 

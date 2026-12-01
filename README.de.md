@@ -67,6 +67,22 @@ tools/
 .qmllint.ini          QML-Prüfung: jede Warnung lässt den Build scheitern
 ```
 
+## Wohin es geht
+
+Das Kit steht ganz am Anfang. Die großen Linien – Ideen, keine Versprechen:
+
+- **Jede Komponente von Material 3 Expressive**, jede vollständig: Knöpfe und Knopfgruppen, Listen, Schalter,
+  Schieberegler, Textfelder, Dialoge, Sheets, Navigation, Ladeanzeigen, Datums- und Zeitauswahl …
+- **Formen, die sich verwandeln**: Googles 35 Expressive-Formen und der Wechsel zwischen ihnen, in Rust.
+- **Seiten und Layouts**: Navigation mit Predictive Back, anpassungsfähige Layouts für jede Fenstergröße.
+- **Beschrieben statt programmiert**: Seiten und Einstellungen als Beschreibung; das Verhalten bleibt in Rust.
+  Die Design-Seite, die jede App bekommt, ist die erste davon.
+- **Ein Element, eine Wahrheit**: die Qt-Brücke aus der Rust-Seite erzeugt.
+- **Jede Plattform**: Linux-Pakete, ein Windows-Installer, später Apple; Teile von Dritten nach denselben
+  Regeln wie die eigenen.
+- **Bauen im Gespräch**: Die selbstbeschreibenden Teile lassen eine App interaktiv oder von einem KI-Agenten
+  zusammenstellen.
+
 ## Einstellungen
 
 Alles, was eine App einstellt, steht in `app/config/` als TOML-Dateien – eine Datei je Zuständigkeit. Was in
@@ -318,6 +334,12 @@ Die App nennt ihre Teile an **einer** Stelle (`app/config/parts.toml`). Daraus w
   alle Teile eindeutig sein (Qt bindet Brücken-Dateien nur über den Namen ein).
 - Benutzt die App einen Teil, den sie nicht gewählt hat, scheitert der Build (Rust: Funktion fehlt;
   QML: qmllint findet den Typ nicht).
+
+## Lizenz
+
+MIT (siehe [LICENSE](LICENSE)). Fremde Teile behalten ihre Lizenzen: Google Sans Flex (SIL OFL 1.1,
+`library/parts/typography`), Material Symbols (Apache 2.0, `library/parts/icons`), material-color (MIT oder
+Apache 2.0, `library/material-color`).
 
 ## Bauen
 
