@@ -1,6 +1,6 @@
 // Item of a menu (Material 3 Expressive): text, optionally an icon in front, supporting text below, text
 // (e.g. a shortcut) or an icon behind. An action, a check box (`checkable`) or a radio button
-// (`selectable`, one per group). Selected: its surface fills (tertiary container) and becomes round
+// (`selectable`, one per group). Selected: its surface fills (secondary container) and becomes round
 // ("fast, spatial"); without an icon of its own, a check slides in. Colors and corners from Rust.
 //
 //   M3MenuItem { text: qsTr("app.copy"); icon: "content_copy"; trailingText: "Ctrl+C"; onClicked: … }

@@ -201,7 +201,7 @@ M3Menu {
 ```
 
 - Gruppen bekommen ihre Ecken nach ihrer Lage (allein 16; erste/letzte außen rund, innen 8; Abstand 2);
-  Einträge ebenso (12/4), ausgewählte füllen sich (tertiary container) und werden rund.
+  Einträge ebenso (12/4), ausgewählte füllen sich (secondary container) und werden rund.
 - Einträge: Symbol vorne, Untertext, Text oder Symbol hinten; Aktionen, Kontrollkästchen (`checkable`) und
   Optionsfelder (`selectable`, eines je Gruppe). Ein Klick schließt das Menü (`keepOpen: true` hält es offen).
 - Öffnet unter seinem Anker (`position`: `Below`, `Above`, `Start`, `End`; `offset`), weicht aus, wenn kein

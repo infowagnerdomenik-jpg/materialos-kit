@@ -7,7 +7,7 @@
 //! (24.1.2), `MenuTokens`, `ElevationTokens`, `MeasurementTokens` (41.1.19).
 //! Our deviations (Notion, element "Menu"): only the expressive menu (groups); an item closes the menu by
 //! itself; measures for the mouse on desktops, for touch on Android; text role from the tokens (body large);
-//! blur as an option.
+//! blur as an option; a selected item uses the secondary container (not the tertiary one).
 
 use crate::color::ROLES;
 use crate::theme::Corner;
@@ -201,7 +201,9 @@ pub fn item_colors(style: Style, selected: bool, enabled: bool) -> ItemColors {
     use Role::*;
     let (container, text, icon, supporting) = match (style, selected) {
         (Style::Standard, false) => (None, OnSurface, OnSurfaceVariant, OnSurfaceVariant),
-        (Style::Standard, true) => (Some(TertiaryContainer), OnTertiaryContainer, OnTertiaryContainer, OnTertiaryContainer),
+        // our decision (Notion, task "Farbfehler im Menü"): Google's tertiary container is a bright accent in
+        // our dark schemes (spec 2025) – a selected item is the calm secondary container instead
+        (Style::Standard, true) => (Some(SecondaryContainer), OnSecondaryContainer, OnSecondaryContainer, OnSecondaryContainer),
         (Style::Vibrant, false) => (None, OnTertiaryContainer, OnTertiaryContainer, OnTertiaryContainer),
         (Style::Vibrant, true) => (Some(Tertiary), OnTertiary, OnTertiary, OnTertiary),
     };
@@ -432,7 +434,8 @@ mod tests {
         let i = item_colors(Style::Standard, false, true);
         assert_eq!((i.container_role, ROLES[i.text_role as usize], ROLES[i.icon_role as usize]), (-1, Role::OnSurface, Role::OnSurfaceVariant));
         let s = item_colors(Style::Standard, true, true);
-        assert_eq!(ROLES[s.container_role as usize], Role::TertiaryContainer);
+        assert_eq!(ROLES[s.container_role as usize], Role::SecondaryContainer);
+        assert_eq!(ROLES[s.text_role as usize], Role::OnSecondaryContainer);
         let d = item_colors(Style::Standard, false, false);
         assert_eq!((ROLES[d.text_role as usize], d.content_opacity), (Role::OnSurface, 0.38));
         let v = item_colors(Style::Vibrant, true, true);

@@ -201,7 +201,7 @@ M3Menu {
 ```
 
 - Groups get their corners by their place (alone 16; first/last round outside, 8 inside; 2 apart); items
-  likewise (12/4), selected items fill with the tertiary container and become round.
+  likewise (12/4), selected items fill with the secondary container and become round.
 - Items: icon in front, supporting text, text or icon behind; actions, check boxes (`checkable`) and radio
   buttons (`selectable`, one per group). A click closes the menu (`keepOpen: true` keeps it open).
 - Opens below its anchor (`position`: `Below`, `Above`, `Start`, `End`; `offset`), flips when there is no
