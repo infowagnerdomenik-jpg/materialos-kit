@@ -16,6 +16,6 @@ Item {
         y: divider.metrics.dividerPaddingY
         width: divider.width - 2 * divider.metrics.dividerPaddingX
         height: divider.metrics.dividerThickness
-        color: M3Color.roles[M3MenuBridge.groupColors(M3Menu.Standard, false).dividerRole]
+        color: M3Color.roles[M3MenuBridge.roles(M3Menu.Standard).divider]
     }
 }

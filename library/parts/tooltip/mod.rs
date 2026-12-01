@@ -9,7 +9,16 @@ pub const GAP: f64 = 4.0;
 pub const EDGE_MARGIN: f64 = 8.0;
 pub const MIN_HEIGHT: f64 = 24.0;
 pub const PADDING: f64 = 8.0;
-pub const RADIUS: f64 = 4.0;
+/// Shape of the container (Google's plain tooltip: `CornerExtraSmall`) and its role (`inverse_surface`; the
+/// text gets the matching `inverse_on_surface` from the surface).
+pub const SHAPE: crate::theme::Corner = crate::theme::Corner::ExtraSmall;
+pub const CONTAINER_ROLE: material_color::dynamic_color::Role = material_color::dynamic_color::Role::InverseSurface;
+
+/// Index of the container's role in the color roles.
+#[unsafe(no_mangle)]
+pub extern "C" fn m3e_tooltip_container_role() -> i32 {
+    crate::color::ROLES.iter().position(|r| *r == CONTAINER_ROLE).map_or(-1, |i| i as i32)
+}
 /// Type role of the text (Google: plain tooltip supporting text = body small).
 pub const TEXT_ROLE: crate::typography::Role = crate::typography::Role::BodySmall;
 
@@ -36,14 +45,15 @@ pub extern "C" fn m3e_tooltip_delay_ms() -> u32 {
 pub struct Metrics {
     pub min_height: f64,
     pub padding: f64,
-    pub radius: f64,
+    /// Corner style of the container (index of `theme::Corner`).
+    pub shape: u32,
     /// Type role of the text (index of `typography::Role`).
     pub text_role: u32,
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn m3e_tooltip_metrics() -> Metrics {
-    Metrics { min_height: MIN_HEIGHT, padding: PADDING, radius: RADIUS, text_role: TEXT_ROLE as u32 }
+    Metrics { min_height: MIN_HEIGHT, padding: PADDING, shape: SHAPE as u32, text_role: TEXT_ROLE as u32 }
 }
 
 /// Rectangle and point for the bridge.

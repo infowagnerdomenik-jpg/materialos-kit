@@ -196,6 +196,15 @@ public:
         return QString::fromUtf8(buf, qsizetype(n));
     }
 
+    /// The role of the surface an item lies on (its nearest surface; none: the window's `surface`) – e.g.
+    /// where a pop-up opens.
+    Q_INVOKABLE int roleAt(QQuickItem *item) const
+    {
+        if (SurfaceArea *s = SurfaceArea::of(item))
+            return s->role();
+        return m3e_surface_role_index("surface", 7);
+    }
+
     /// Opacity of a blurred surface's own color.
     Q_INVOKABLE double blurOpacity() const { return m3e_surface_blur_opacity(); }
 

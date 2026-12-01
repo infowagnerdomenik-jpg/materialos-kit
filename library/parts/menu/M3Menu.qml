@@ -49,6 +49,8 @@ Item {
     property Item anchorItem: null
     property Item overlay: null
     property Item backdrop: null
+    /// The role of the surface where the menu opens (what its groups lie on).
+    property int underlay: -1
 
     /// Opens the menu at `anchor` (e.g. the button that opens it).
     function open(anchor: Item) {
@@ -59,6 +61,7 @@ Item {
         menu.anchorItem = anchor
         menu.overlay = overlay
         menu.backdrop = M3Overlay.content(window)
+        menu.underlay = M3SurfaceBridge.roleAt(anchor)
         popup.shown = true
         menu.place()
         popup.forceActiveFocus()
@@ -107,9 +110,9 @@ Item {
         const items = menu.focusableItems()
         if (items.length === 0)
             return
-        let i = items.findIndex(item => item.activeFocus)
+        let i = items.findIndex(item => (item as M3MenuItem).focused)
         i = i < 0 ? (step > 0 ? 0 : items.length - 1) : (i + step + items.length) % items.length
-        items[i].forceActiveFocus(Qt.TabFocusReason)
+        ;(items[i] as M3MenuItem).takeFocus()
     }
 
     width: 0
@@ -131,7 +134,9 @@ Item {
         property real originY: 0
 
         parent: menu.overlay ? menu.overlay : menu
-        visible: popup.shown || opening.running || opening.value > 0.001
+        // shown while open and while it fades out; takes no input once it is closing
+        visible: popup.shown || fade.value > 0.001
+        enabled: popup.shown
         width: column.width
         height: Math.min(column.height, menu.overlay ? menu.overlay.height - 2 * menu.metrics.windowMarginY : column.height)
         opacity: fade.value

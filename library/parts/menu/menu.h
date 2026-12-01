@@ -10,6 +10,9 @@
 
 #include <cstdint>
 
+#include "shape.h"
+#include "surface.h"
+
 extern "C" {
 struct M3eMenuMetrics {
     double groupGap, groupPadding;
@@ -25,16 +28,8 @@ struct M3eMenuMetrics {
 struct M3eMenuCorners {
     uint32_t top, bottom;
 };
-struct M3eMenuGroupColors {
-    int32_t containerRole;
-    double containerOpacity;
-    int32_t dividerRole, labelRole;
-};
-struct M3eMenuItemColors {
-    int32_t containerRole;
-    double containerOpacity;
-    int32_t textRole, iconRole, supportingRole;
-    double contentOpacity;
+struct M3eMenuRoles {
+    uint32_t group, selected, divider;
 };
 struct M3eMenuRect {
     double x, y, width, height;
@@ -52,8 +47,7 @@ struct M3eMenuPlacement {
 M3eMenuMetrics m3e_menu_metrics();
 M3eMenuCorners m3e_menu_group_corners(bool first, bool last, bool inactive);
 M3eMenuCorners m3e_menu_item_corners(bool first, bool last, bool selected);
-M3eMenuGroupColors m3e_menu_group_colors(uint32_t style, bool blur);
-M3eMenuItemColors m3e_menu_item_colors(uint32_t style, bool selected, bool enabled);
+M3eMenuRoles m3e_menu_roles(uint32_t style);
 M3eMenuPlacement m3e_menu_place(M3eMenuPlaceInput input);
 }
 
@@ -102,39 +96,25 @@ public:
         };
     }
 
-    /// Corner styles (M3Theme.Corner) of a group: keys top, bottom.
-    Q_INVOKABLE QVariantMap groupCorners(bool first, bool last, bool inactive) const
+    /// Shape (text for M3Surface) of a group by its place; `inactive`: the pointer has left it.
+    Q_INVOKABLE QString groupShape(bool first, bool last, bool inactive) const
     {
-        return corners(m3e_menu_group_corners(first, last, inactive));
+        return shape(m3e_menu_group_corners(first, last, inactive));
     }
 
-    /// Corner styles of an item's surface: keys top, bottom.
-    Q_INVOKABLE QVariantMap itemCorners(bool first, bool last, bool selected) const
+    /// Shape of an item's surface by its place; `selected`: Google's selected shape.
+    Q_INVOKABLE QString itemShape(bool first, bool last, bool selected) const
     {
-        return corners(m3e_menu_item_corners(first, last, selected));
+        return shape(m3e_menu_item_corners(first, last, selected));
     }
 
-    /// Colors of a group (role index into M3Color.roles): containerRole, containerOpacity, dividerRole, labelRole.
-    Q_INVOKABLE QVariantMap groupColors(int style, bool blur) const
+    /// Roles of a style (names for M3Surface): group, selected, divider.
+    Q_INVOKABLE QVariantMap roles(int style) const
     {
-        const M3eMenuGroupColors c = m3e_menu_group_colors(uint32_t(style), blur);
-        return {{QStringLiteral("containerRole"), c.containerRole},
-                {QStringLiteral("containerOpacity"), c.containerOpacity},
-                {QStringLiteral("dividerRole"), c.dividerRole},
-                {QStringLiteral("labelRole"), c.labelRole}};
-    }
-
-    /// Colors of an item: containerRole (−1 none), containerOpacity, textRole, iconRole, supportingRole,
-    /// contentOpacity.
-    Q_INVOKABLE QVariantMap itemColors(int style, bool selected, bool enabled) const
-    {
-        const M3eMenuItemColors c = m3e_menu_item_colors(uint32_t(style), selected, enabled);
-        return {{QStringLiteral("containerRole"), c.containerRole},
-                {QStringLiteral("containerOpacity"), c.containerOpacity},
-                {QStringLiteral("textRole"), c.textRole},
-                {QStringLiteral("iconRole"), c.iconRole},
-                {QStringLiteral("supportingRole"), c.supportingRole},
-                {QStringLiteral("contentOpacity"), c.contentOpacity}};
+        const M3eMenuRoles r = m3e_menu_roles(uint32_t(style));
+        return {{QStringLiteral("group"), SurfaceBridge::roleName(int(r.group))},
+                {QStringLiteral("selected"), SurfaceBridge::roleName(int(r.selected))},
+                {QStringLiteral("divider"), int(r.divider)}};
     }
 
     /// Place of a menu in the window: keys x, y, originX, originY (0 … 1 of its size).
@@ -149,8 +129,11 @@ public:
     }
 
 private:
-    static QVariantMap corners(M3eMenuCorners c)
+    /// "top top bottom bottom" (top-left, top-right, bottom-right, bottom-left).
+    static QString shape(M3eMenuCorners c)
     {
-        return {{QStringLiteral("top"), int(c.top)}, {QStringLiteral("bottom"), int(c.bottom)}};
+        const QString top = ShapeBridge::cornerName(int(c.top));
+        const QString bottom = ShapeBridge::cornerName(int(c.bottom));
+        return top + QLatin1Char(' ') + top + QLatin1Char(' ') + bottom + QLatin1Char(' ') + bottom;
     }
 };

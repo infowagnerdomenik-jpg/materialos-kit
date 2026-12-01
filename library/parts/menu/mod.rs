@@ -7,7 +7,8 @@
 //! (24.1.2), `MenuTokens`, `ElevationTokens`, `MeasurementTokens` (41.1.19).
 //! Our deviations (Notion, element "Menu"): only the expressive menu (groups); an item closes the menu by
 //! itself; measures for the mouse on desktops, for touch on Android; text role from the tokens (body large);
-//! blur as an option; a selected item uses the secondary container (not the tertiary one).
+//! blur as an option; roles of group and selection (see `roles`). Colors, states and focus come from the
+//! building blocks (parts "surface", "interaction").
 
 use crate::color::ROLES;
 use crate::theme::Corner;
@@ -150,85 +151,29 @@ pub enum Style {
     Vibrant = 1,
 }
 
-/// See-through surface of a group when the menu is blurred: our value (blur is not Google's).
-pub const BLUR_CONTAINER_OPACITY: f64 = 0.7;
-
-/// Color of a group's surface: role index and opacity (see-through when blurred).
+/// The roles of a menu; the surface (part "surface") turns them into colors – by contrast to what the menu
+/// lies on, with the matching roles for text, icons and labels, and Google's disabled look.
 #[repr(C)]
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct GroupColors {
-    pub container_role: i32,
-    pub container_opacity: f64,
-    pub divider_role: i32,
-    pub label_role: i32,
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Roles {
+    /// A group's surface.
+    pub group: u32,
+    /// A selected item's surface.
+    pub selected: u32,
+    pub divider: u32,
 }
 
-fn index(role: Role) -> i32 {
-    ROLES.iter().position(|r| *r == role).map_or(-1, |i| i as i32)
+fn index(role: Role) -> u32 {
+    ROLES.iter().position(|r| *r == role).map_or(0, |i| i as u32)
 }
 
-pub fn group_colors(style: Style, blur: bool) -> GroupColors {
-    let container = match style {
-        // our decision (user, 2026-12-01): Google's surface container low hardly stands out from the
-        // background in dark schemes – the menu is the highest surface container
-        Style::Standard => Role::SurfaceContainerHighest,
-        Style::Vibrant => Role::TertiaryContainer,
-    };
-    let label = match style {
-        Style::Standard => Role::OnSurfaceVariant,
-        Style::Vibrant => Role::OnTertiaryContainer,
-    };
-    GroupColors {
-        container_role: index(container),
-        container_opacity: if blur { BLUR_CONTAINER_OPACITY } else { 1.0 },
-        divider_role: index(Role::OutlineVariant),
-        label_role: index(label),
-    }
-}
-
-/// Colors of an item: its surface (−1 = none), text, icons, supporting text – role index and opacity.
-#[repr(C)]
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct ItemColors {
-    pub container_role: i32,
-    pub container_opacity: f64,
-    pub text_role: i32,
-    pub icon_role: i32,
-    pub supporting_role: i32,
-    /// Opacity of text, icons and supporting text (disabled 38 %).
-    pub content_opacity: f64,
-}
-
-pub fn item_colors(style: Style, selected: bool, enabled: bool) -> ItemColors {
-    use Role::*;
-    let (container, text, icon, supporting) = match (style, selected) {
-        (Style::Standard, false) => (None, OnSurface, OnSurfaceVariant, OnSurfaceVariant),
-        // our decision (Notion, task "Farbfehler im Menü"): Google's tertiary container is a bright accent in
-        // our dark schemes (spec 2025) – a selected item is the calm secondary container instead
-        (Style::Standard, true) => (Some(SecondaryContainer), OnSecondaryContainer, OnSecondaryContainer, OnSecondaryContainer),
-        (Style::Vibrant, false) => (None, OnTertiaryContainer, OnTertiaryContainer, OnTertiaryContainer),
-        (Style::Vibrant, true) => (Some(Tertiary), OnTertiary, OnTertiary, OnTertiary),
-    };
-    if !enabled && !selected {
-        // StandardMenuTokens.ItemDisabled*: on surface at 38 % (vibrant: its own content color)
-        let content = if style == Style::Standard { OnSurface } else { OnTertiaryContainer };
-        return ItemColors {
-            container_role: -1,
-            container_opacity: 0.0,
-            text_role: index(content),
-            icon_role: index(content),
-            supporting_role: index(content),
-            content_opacity: crate::theme::DISABLED_OPACITY,
-        };
-    }
-    ItemColors {
-        container_role: container.map_or(-1, index),
-        // ItemSelectedDisabledContainerOpacity 0.38
-        container_opacity: if container.is_none() { 0.0 } else if enabled { 1.0 } else { crate::theme::DISABLED_OPACITY },
-        text_role: index(text),
-        icon_role: index(icon),
-        supporting_role: index(supporting),
-        content_opacity: if enabled { 1.0 } else { crate::theme::DISABLED_OPACITY },
+pub fn roles(style: Style) -> Roles {
+    match style {
+        // our decisions (user, 2026-12-01): the group is the highest surface container (Google's
+        // surface_container_low hardly stands out); a selected item the secondary container (Google's
+        // tertiary container is a bright accent in our dark schemes)
+        Style::Standard => Roles { group: index(Role::SurfaceContainerHighest), selected: index(Role::SecondaryContainer), divider: index(Role::OutlineVariant) },
+        Style::Vibrant => Roles { group: index(Role::TertiaryContainer), selected: index(Role::Tertiary), divider: index(Role::OutlineVariant) },
     }
 }
 
@@ -357,18 +302,9 @@ pub extern "C" fn m3e_menu_item_corners(first: bool, last: bool, selected: bool)
     item_corners(first, last, selected)
 }
 
-fn style(i: u32) -> Style {
-    if i == 1 { Style::Vibrant } else { Style::Standard }
-}
-
 #[unsafe(no_mangle)]
-pub extern "C" fn m3e_menu_group_colors(style_index: u32, blur: bool) -> GroupColors {
-    group_colors(style(style_index), blur)
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn m3e_menu_item_colors(style_index: u32, selected: bool, enabled: bool) -> ItemColors {
-    item_colors(style(style_index), selected, enabled)
+pub extern "C" fn m3e_menu_roles(style: u32) -> Roles {
+    roles(if style == 1 { Style::Vibrant } else { Style::Standard })
 }
 
 #[repr(C)]
@@ -428,20 +364,11 @@ mod tests {
     }
 
     #[test]
-    fn colors_by_style_and_state() {
-        let g = group_colors(Style::Standard, false);
-        assert_eq!((ROLES[g.container_role as usize], g.container_opacity), (Role::SurfaceContainerHighest, 1.0));
-        assert_eq!(group_colors(Style::Standard, true).container_opacity, BLUR_CONTAINER_OPACITY);
-        assert_eq!(ROLES[group_colors(Style::Vibrant, false).container_role as usize], Role::TertiaryContainer);
-        let i = item_colors(Style::Standard, false, true);
-        assert_eq!((i.container_role, ROLES[i.text_role as usize], ROLES[i.icon_role as usize]), (-1, Role::OnSurface, Role::OnSurfaceVariant));
-        let s = item_colors(Style::Standard, true, true);
-        assert_eq!(ROLES[s.container_role as usize], Role::SecondaryContainer);
-        assert_eq!(ROLES[s.text_role as usize], Role::OnSecondaryContainer);
-        let d = item_colors(Style::Standard, false, false);
-        assert_eq!((ROLES[d.text_role as usize], d.content_opacity), (Role::OnSurface, 0.38));
-        let v = item_colors(Style::Vibrant, true, true);
-        assert_eq!((ROLES[v.container_role as usize], ROLES[v.text_role as usize]), (Role::Tertiary, Role::OnTertiary));
+    fn roles_by_style() {
+        let r = roles(Style::Standard);
+        assert_eq!((ROLES[r.group as usize], ROLES[r.selected as usize], ROLES[r.divider as usize]), (Role::SurfaceContainerHighest, Role::SecondaryContainer, Role::OutlineVariant));
+        let v = roles(Style::Vibrant);
+        assert_eq!((ROLES[v.group as usize], ROLES[v.selected as usize]), (Role::TertiaryContainer, Role::Tertiary));
     }
 
     #[test]

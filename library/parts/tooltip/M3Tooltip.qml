@@ -48,18 +48,20 @@ Item {
         onTriggered: delay.elapsed = true
     }
 
-    Rectangle {
+    // Google's plain tooltip: container "inverse surface", text in its matching color
+    M3Surface {
+        id: surface
         anchors.fill: parent
-        radius: M3TooltipBridge.radius
-        // Google's plain tooltip: container "inverse surface", text "inverse on surface"
-        color: M3Color.inverseSurface
+        where: "M3Tooltip"
+        defaultColor: M3TooltipBridge.containerRole
+        shape: M3TooltipBridge.shape
     }
 
     Text {
         id: label
         anchors.centerIn: parent
         text: tooltip.text
-        color: M3Color.inverseOnSurface
+        color: surface.contentColor
         font: M3Font.font(M3TooltipBridge.textRole)
         lineHeight: M3Font.lineHeight(M3TooltipBridge.textRole)
         lineHeightMode: Text.FixedHeight

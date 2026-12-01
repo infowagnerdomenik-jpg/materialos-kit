@@ -9,9 +9,14 @@
 
 #include <cstdint>
 
+#include "shape.h"
+#include "surface.h"
+
 extern "C" {
+int32_t m3e_tooltip_container_role();
 struct M3eTooltipMetrics {
-    double minHeight, padding, radius;
+    double minHeight, padding;
+    uint32_t shape;
     uint32_t textRole;
 };
 struct M3eRect {
@@ -33,7 +38,9 @@ class TooltipBridge : public QObject
     Q_PROPERTY(int delay READ delay CONSTANT)
     Q_PROPERTY(double minHeight READ minHeight CONSTANT)
     Q_PROPERTY(double padding READ padding CONSTANT)
-    Q_PROPERTY(double radius READ radius CONSTANT)
+    /// Shape of the container (text for M3Surface) and its role.
+    Q_PROPERTY(QString shape READ shape CONSTANT)
+    Q_PROPERTY(QString containerRole READ containerRole CONSTANT)
     /// Type role of the text (M3Font role).
     Q_PROPERTY(int textRole READ textRole CONSTANT)
 
@@ -43,7 +50,8 @@ public:
     int delay() const { return int(m3e_tooltip_delay_ms()); }
     double minHeight() const { return m3e_tooltip_metrics().minHeight; }
     double padding() const { return m3e_tooltip_metrics().padding; }
-    double radius() const { return m3e_tooltip_metrics().radius; }
+    QString shape() const { return ShapeBridge::cornerName(int(m3e_tooltip_metrics().shape)); }
+    QString containerRole() const { return SurfaceBridge::roleName(m3e_tooltip_container_role()); }
     int textRole() const { return int(m3e_tooltip_metrics().textRole); }
 
     /// Position in the window for an element (rectangle in the window), own size and window size.
