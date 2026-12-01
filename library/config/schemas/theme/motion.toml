@@ -1,0 +1,17 @@
+# Schema of app/config/theme/motion.toml: how the app moves (Material 3 Expressive, "Motion physics").
+# Source: https://m3.material.io/styles/motion/overview/how-it-works – every motion is a spring; a motion
+# scheme gives six springs (fast / default / slow, each spatial and effects). Values of the schemes:
+# Jetpack Compose, ExpressiveMotionTokens and StandardMotionTokens (token version 41.1.19).
+
+[scheme]
+type = "enum"
+values = ["expressive", "standard"]
+default = "expressive"
+doc.en = "Motion scheme of the whole app: \"expressive\" – springs that overshoot a little and bounce back (Google's recommendation for most apps, the scheme of Material 3 Expressive); \"standard\" – calmer springs that hardly overshoot (for utilitarian apps). Effects (color, opacity) never overshoot in either scheme."
+doc.de = "Bewegungsschema der ganzen App: „expressive“ – Federn, die etwas überschwingen und zurückfedern (Googles Empfehlung für die meisten Apps, das Schema von Material 3 Expressive); „standard“ – ruhigere Federn, die kaum überschwingen (für nüchterne Apps). Effekte (Farbe, Deckkraft) schwingen in beiden Schemata nie über."
+
+[follow_system]
+type = "boolean"
+default = true
+doc.en = "Follow the system's animation speed: the animation scale of Android's developer options and KDE, and \"reduce motion\" / \"animations off\" (Android, desktop portal, GNOME, Windows) – then every motion jumps to its end at once. If false, the app always moves at normal speed."
+doc.de = "Der Animationsgeschwindigkeit des Systems folgen: dem Animationsmaßstab aus Androids Entwickleroptionen und KDE sowie „Bewegung reduzieren“ / „Animationen aus“ (Android, Desktop-Portal, GNOME, Windows) – dann springt jede Bewegung sofort an ihr Ende. Bei false bewegt sich die App immer in normaler Geschwindigkeit."

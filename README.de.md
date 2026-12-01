@@ -23,6 +23,8 @@ library/              die Bibliothek M3E
                       Rand der App, Zustandsebenen (Material 3 „sys“-Tokens)
     color/            M3Color: die 53 Farbrollen von Material 3 (Tonal Spot), System- oder eigene Farbe,
                       hell/dunkel, AMOLED – das Einzige, was der Nutzer ändern darf
+    motion/           M3Motion, M3Spring: jede Bewegung ist eine Feder aus dem Bewegungsschema der App
+                      (expressive oder standard); folgt der Animationsgeschwindigkeit des Systems
     window/           Standardfenster M3Window: oben die Leiste, darunter die Hauptseite, in einem
                       gemeinsamen Rahmen mit runden Ecken (eckig, wenn es den Bildschirm füllt)
     title_bar/        eigene Fensterleiste M3TitleBar (ersetzt die des Systems): verschieben, Fensterknöpfe
@@ -41,6 +43,7 @@ app/                  die Katalog-App
     icons.toml        Symbole, die die App selbst zeichnet (optional)
     theme/shape.toml  Eckenskala und Rand der App (optional, Standard = Google)
     theme/color.toml  Standardfarben und was der Nutzer ändern darf (optional)
+    theme/motion.toml Bewegungsschema und ob die Animationsgeschwindigkeit des Systems gilt (optional)
   languages/          eigene Texte der App, <tag>.txt mit Schlüsseln app.… (optional)
   icon/               das Icon der App (SVGs im Raster adaptiver Icons, siehe unten)
 tools/
@@ -103,6 +106,34 @@ nimmt für Tonal Spot 2025), auf jedem System gleich. Teile nutzen nur Rollen, n
 - **Der Nutzer** darf nur die Farben ändern – Quelle, eigene Farbe, hell/dunkel, AMOLED – und nur, was
   `config/theme/color.toml` erlaubt (`allow_system`, `allow_custom`, `allow_amoled`, `presets`). Die Wahl wird
   im Datenordner der App gespeichert (`color.toml`, unter Linux z. B. `~/.local/share/<app id>/`).
+
+## Bewegung
+
+Jede Bewegung ist eine **Feder** (Material 3 Expressive). Die App wählt ihr **Bewegungsschema** einmal in
+`config/theme/motion.toml` – `expressive` (Standard; schwingt etwas über und federt zurück) oder `standard`
+(ruhiger). Ein Schema hat sechs Federn; ein Teil fragt nur nach **Tempo** (`Fast`, `Default`, `Slow`) und
+**Art**: `Spatial` für Lage, Größe und Form (darf überschwingen), `Effects` für Farbe und Deckkraft (schwingt
+nie über). Werte: Googles Bewegungs-Tokens (Jetpack Compose, Token-Version 41.1.19).
+
+| Feder (Dämpfungsgrad / Steifigkeit) | Fast | Default | Slow |
+|---|---|---|---|
+| expressive, räumlich | 0,6 / 800 | 0,8 / 380 | 0,8 / 200 |
+| standard, räumlich | 0,9 / 1400 | 0,9 / 700 | 0,9 / 300 |
+| Effekte (beide) | 1 / 3800 | 1 / 1600 | 1 / 800 |
+
+- **`M3Spring`** – ein Wert, der seinem Ziel folgt. Ein neues Ziel übernimmt den aktuellen Wert *und* die
+  Geschwindigkeit; eine Bewegung, die mittendrin umkehrt, bleibt also weich. Rust löst die Feder exakt.
+
+  ```qml
+  M3Spring { id: size; target: pressed ? 48 : 40; speed: M3Motion.Fast }   // width: size.value
+  ```
+
+- **`M3Motion.easing(speed, kind)`** und **`M3Motion.duration(speed, kind)`** – dieselbe Feder als
+  Easing-Kurve und Dauer für Qts eigene Animationen (Übergänge), aus der Ruhe heraus.
+- **System:** Mit `follow_system = true` (Standard) folgt die App der Animationsgeschwindigkeit des Systems –
+  Androids Animationsmaßstab, KDEs Animationsgeschwindigkeit – und schaltet Bewegung ab bei „Bewegung
+  reduzieren“ / „Animationen aus“ (Desktop-Portal, GNOME, Windows, Android „Animationen entfernen“): Dann
+  springt jede Bewegung sofort an ihr Ende. Änderungen gelten sofort.
 
 ## App-Icon
 

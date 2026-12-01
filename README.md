@@ -23,6 +23,8 @@ library/              the M3E library
                       edge of the app, state layers (Material 3 "sys" tokens)
     color/            M3Color: the 53 color roles of Material 3 (Tonal Spot), system or own color,
                       light/dark, AMOLED – the only thing the user may change
+    motion/           M3Motion, M3Spring: every movement is a spring of the app's motion scheme
+                      (expressive or standard); follows the system's animation speed
     window/           standard window M3Window: title bar on top, main page below, in a shared frame
                       with round corners (square when it fills the screen)
     title_bar/        the app's own title bar M3TitleBar (replaces the system's): moving, window buttons
@@ -41,6 +43,7 @@ app/                  the catalog app
     icons.toml        icons the app draws itself (optional)
     theme/shape.toml  corner radius scale and edge of the app (optional, defaults = Google)
     theme/color.toml  default colors and what the user may change (optional)
+    theme/motion.toml motion scheme and whether to follow the system's animation speed (optional)
   languages/          the app's own texts, <tag>.txt with keys app.… (optional)
   icon/               the app's icon (SVGs on the adaptive icon grid, see below)
 tools/
@@ -103,6 +106,34 @@ Every color comes from Google's dynamic color system: one source color → 53 co
 - **The user** may change only the colors – source, own color, light/dark, AMOLED – and only what
   `config/theme/color.toml` allows (`allow_system`, `allow_custom`, `allow_amoled`, `presets`). The choice is
   stored in the app's data folder (`color.toml`, e.g. `~/.local/share/<app id>/` on Linux).
+
+## Motion
+
+Every movement is a **spring** (Material 3 Expressive). The app picks its **motion scheme** once in
+`config/theme/motion.toml` – `expressive` (default; overshoots a little and bounces back) or `standard`
+(calmer). A scheme has six springs; a part only asks for one by **speed** (`Fast`, `Default`, `Slow`) and
+**kind**: `Spatial` for position, size and shape (may overshoot), `Effects` for color and opacity (never
+overshoots). Values: Google's motion tokens (Jetpack Compose, token version 41.1.19).
+
+| Spring (damping ratio / stiffness) | Fast | Default | Slow |
+|---|---|---|---|
+| expressive, spatial | 0.6 / 800 | 0.8 / 380 | 0.8 / 200 |
+| standard, spatial | 0.9 / 1400 | 0.9 / 700 | 0.9 / 300 |
+| effects (both) | 1 / 3800 | 1 / 1600 | 1 / 800 |
+
+- **`M3Spring`** – a value that follows its target. A new target takes over the current value *and*
+  velocity, so a motion that is reversed halfway stays smooth. Rust solves the spring exactly.
+
+  ```qml
+  M3Spring { id: size; target: pressed ? 48 : 40; speed: M3Motion.Fast }   // width: size.value
+  ```
+
+- **`M3Motion.easing(speed, kind)`** and **`M3Motion.duration(speed, kind)`** – the same spring as an easing
+  curve and duration for Qt's own animations (transitions), starting at rest.
+- **System:** with `follow_system = true` (default) the app follows the system's animation speed – Android's
+  animator duration scale, KDE's animation speed – and turns motion off for "reduce motion" / "animations
+  off" (desktop portal, GNOME, Windows, Android "remove animations"): then every motion jumps to its end.
+  Changes apply at once.
 
 ## App icon
 

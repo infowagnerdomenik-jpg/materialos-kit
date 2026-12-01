@@ -1,0 +1,5 @@
+# Schema and documentation: library/config/schemas/theme/motion.toml
+# The values below are the defaults – a file that sets nothing gives exactly these.
+
+scheme = "expressive"
+follow_system = true

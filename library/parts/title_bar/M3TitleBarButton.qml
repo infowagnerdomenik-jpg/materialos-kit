@@ -26,12 +26,21 @@ Item {
     /// Color of the icon and its state layer: Google's standard icon button uses "on surface variant".
     readonly property color contentColor: M3Color.onSurfaceVariant
 
-    // state layer: a circle in the content's color (Google), opacity of the strongest state
+    // state layer: a circle in the content's color (Google), opacity of the strongest state; it fades on
+    // the fast effects spring
     Rectangle {
         anchors.fill: parent
         radius: M3Theme.cornerRadius(M3Theme.Full, width, height)
         color: button.contentColor
-        opacity: M3Theme.stateLayerOpacity(hover.hovered, button.activeFocus, tap.pressed, false)
+        opacity: stateLayer.value
+
+        M3Spring {
+            id: stateLayer
+            target: M3Theme.stateLayerOpacity(hover.hovered, button.activeFocus, tap.pressed, false)
+            speed: M3Motion.Fast
+            kind: M3Motion.Effects
+            threshold: 0.001
+        }
     }
 
     M3Icon {
