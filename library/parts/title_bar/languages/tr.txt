@@ -2,3 +2,4 @@ title_bar.minimize = Simge durumuna küçült
 title_bar.maximize = Ekranı kapla
 title_bar.restore = Önceki boyut
 title_bar.close = Kapat
+title_bar.more = Diğer seçenekler

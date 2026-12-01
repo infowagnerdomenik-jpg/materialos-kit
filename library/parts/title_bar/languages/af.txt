@@ -2,3 +2,4 @@ title_bar.minimize = Minimeer
 title_bar.maximize = Maksimeer
 title_bar.restore = Herstel
 title_bar.close = Maak toe
+title_bar.more = Meer opsies

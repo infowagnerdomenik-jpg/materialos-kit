@@ -31,8 +31,8 @@ library/              the M3E library
     window/           standard window M3Window: title bar on top, main page below, in a shared frame
                       with round corners (square when it fills the screen)
     title_bar/        the app's own title bar M3TitleBar (replaces the system's): moving, window buttons
-                      by system, setting and writing direction; buttons with hover circle, tooltip and
-                      accessible name (M3TitleBarButton)
+                      by system, setting and writing direction; the app's buttons from config/title_bar.toml
+                      with overflow menu ⋮ (Google's app bar rules); icon buttons extra small
     icon_button/      M3IconButton: Google's icon button – five sizes, three widths, round or square,
                       standard/filled/tonal/outlined, toggle; shape changes when pressed
     tooltip/          M3Tooltip: a short text after hovering for a while
@@ -46,6 +46,7 @@ app/                  the catalog app
     app.toml          id, name, version, icon
     parts.toml        the parts the app uses
     icons.toml        icons the app draws itself (optional)
+    title_bar.toml    the buttons of the title bar: text key and icon (optional)
     theme/shape.toml  corner radius scale and edge of the app (optional, defaults = Google)
     theme/color.toml  default colors and what the user may change (optional)
     theme/motion.toml motion scheme and whether to follow the system's animation speed (optional)
@@ -56,7 +57,7 @@ tools/
   build-android.sh    build the APK (arm64, Android 14+, debug key) → target/
   native/             Rust side of the app (the only static Rust library in the program)
   main.cpp, Main.qml  startup; window with title bar and main page
-  TitleBar.qml        the app's title bar – this is where it is configured
+  TitleBar.qml        the app's title bar – only the actions of its buttons (onTriggered)
   MainPage.qml        the app's main page
 .qmllint.ini          QML check: every warning fails the build
 ```
@@ -74,6 +75,10 @@ mistakes at once, with file, line or key – and a suggestion for misspelled nam
 config/app.toml: id: 'catalog' is not an id in reverse domain notation (e.g. de.materialos.Calculator)
 config/icons.toml: icons: item 1: there is no icon 'histroy' – did you mean 'history'?
 ```
+
+Lists of tables (`[[button]]`) are checked table by table, with rules across them (no two buttons at the
+same place, at most so many per side). Text keys must exist in the languages, icons in Material Symbols – and
+every icon named in the configuration is registered by itself.
 
 An unknown file or key is a mistake too. Nothing is read at run time: the build turns the configuration
 into CMake values and Rust constants.
@@ -139,6 +144,33 @@ overshoots). Values: Google's motion tokens (Jetpack Compose, token version 41.1
   animator duration scale, KDE's animation speed – and turns motion off for "reduce motion" / "animations
   off" (desktop portal, GNOME, Windows, Android "remove animations"): then every motion jumps to its end.
   Changes apply at once.
+
+## Title bar
+
+The buttons of the title bar are set in `config/title_bar.toml`; `TitleBar.qml` only attaches the actions:
+
+```toml
+[[button]]
+text = "app.menu"       # text key: tooltip, screen readers, item in the overflow menu
+icon = "menu"
+side = "start"          # start | end (default) | center (possible, not used)
+
+[[button]]
+text = "app.search"
+icon = "search"
+position = 1            # optional: place on its side, in reading order; else the order in the file
+```
+
+```qml
+M3TitleBar { onTriggered: id => { if (id === "app.search") … } }   // id: the text key, or `id` if set
+```
+
+Rules as in Google's app bar (Compose `AppBarRow`): buttons in reading order (mirrored for right-to-left
+languages); on the side end at most 3 places, the overflow button ⋮ included – further buttons, and buttons
+that do not fit into the window, go into its menu (the last ones first). Start: at most 1. The window buttons
+stay outermost on their side; the app's buttons follow inwards. 4 px from the edge (Google), which with the
+edge of the app (20) gives the optical roundness of the 32 px buttons. The build checks icon, text key in all
+80 languages, places used twice and the limits.
 
 ## Type roles and elevation
 

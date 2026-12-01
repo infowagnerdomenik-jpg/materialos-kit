@@ -2,3 +2,4 @@ title_bar.minimize = Кичирейтүү
 title_bar.maximize = Чоңойтуу
 title_bar.restore = Калыбына келтирүү
 title_bar.close = Жабуу
+title_bar.more = Дагы параметрлер

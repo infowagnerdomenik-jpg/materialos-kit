@@ -2,3 +2,4 @@ title_bar.minimize = Perkecil
 title_bar.maximize = Perbesar
 title_bar.restore = Pulihkan
 title_bar.close = Tutup
+title_bar.more = Opsi lainnya

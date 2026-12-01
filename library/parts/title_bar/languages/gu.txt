@@ -2,3 +2,4 @@ title_bar.minimize = નાનું કરો
 title_bar.maximize = મોટું કરો
 title_bar.restore = પુનઃસ્થાપિત કરો
 title_bar.close = બંધ કરો
+title_bar.more = વધુ વિકલ્પો

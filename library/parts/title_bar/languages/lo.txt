@@ -2,3 +2,4 @@ title_bar.minimize = ຫຍໍ້ລົງ
 title_bar.maximize = ຂະຫຍາຍ
 title_bar.restore = ກູ້ຄືນ
 title_bar.close = ປິດ
+title_bar.more = ຕົວເລືອກເພີ່ມເຕີມ

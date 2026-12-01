@@ -1,0 +1,9 @@
+# Schema and documentation: library/config/schemas/title_bar.toml
+# An example with every key; an app without this file has only the window buttons.
+
+[[button]]
+text = "title_bar.more"
+icon = "more_vert"
+id = "example"
+side = "end"
+position = 1

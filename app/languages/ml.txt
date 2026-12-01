@@ -1,0 +1,6 @@
+# Texts of the catalog app. Keys app.…; every language has exactly the keys of en.txt.
+app.menu = മെനു
+app.search = തിരയുക
+app.design = ഡിസൈൻ
+app.share = പങ്കിടുക
+app.help = സഹായം

@@ -2,3 +2,4 @@ title_bar.minimize = Kis méret
 title_bar.maximize = Teljes méret
 title_bar.restore = Előző méret
 title_bar.close = Bezárás
+title_bar.more = További lehetőségek

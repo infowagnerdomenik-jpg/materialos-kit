@@ -1,0 +1,6 @@
+# Texts of the catalog app. Keys app.…; every language has exactly the keys of en.txt.
+app.menu = القائمة
+app.search = بحث
+app.design = التصميم
+app.share = مشاركة
+app.help = مساعدة

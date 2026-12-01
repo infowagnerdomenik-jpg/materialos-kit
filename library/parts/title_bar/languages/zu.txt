@@ -2,3 +2,4 @@ title_bar.minimize = Nciphisa
 title_bar.maximize = Khulisa
 title_bar.restore = Buyisela
 title_bar.close = Vala
+title_bar.more = Okunye okukhethwa kukho

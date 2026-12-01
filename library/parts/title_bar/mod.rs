@@ -2,8 +2,10 @@
 //! Independent, yet firmly tied to the main page: every app describes its title bar in its own file; what
 //! of it appears where and how is decided here.
 //!
-//! So far: measures and the window buttons (minimize, maximize, close) – which ones sit on which side in
-//! which order, depending on the system, the system setting and the writing direction of the language.
+//! Measures, the window buttons (minimize, maximize, close – which ones sit on which side in which order,
+//! by system, system setting and writing direction) and the app's own buttons from `config/title_bar.toml`:
+//! their order, where they sit next to the window buttons, mirroring and the overflow menu. Rules as in
+//! Google's app bar (Compose `AppBar.kt`, `AppBarRow.kt`; Notion, element "title_bar").
 
 use std::path::PathBuf;
 
@@ -21,9 +23,18 @@ pub fn button_size() -> f64 {
     crate::icon_button::metrics(BUTTON_SIZE, crate::icon_button::Width::Uniform).height
 }
 
-/// Distance of the outer buttons to the edge in pixels: as much as above and below a button. Provisional.
+/// Distance of the outer buttons to the edge in pixels: Google's `TopAppBarHorizontalPadding` (4). With the
+/// edge of the app (20) it is also the optical roundness of the 32 px buttons: 20 − 4 = 16 = half of 32.
+pub const EDGE_PADDING: f64 = 4.0;
+
 pub fn edge_padding() -> f64 {
-    (HEIGHT - button_size()) / 2.0
+    EDGE_PADDING
+}
+
+// the app's buttons from config/title_bar.toml
+#[allow(dead_code)]
+mod config {
+    include!(concat!(env!("OUT_DIR"), "/config/title_bar.rs"));
 }
 
 
@@ -69,7 +80,11 @@ impl WindowButton {
 }
 
 /// Icons the title bar draws (must be registered in part.cmake).
-pub const ICONS: [&str; 4] = ["minimize", "crop_square", "filter_none", "close"];
+pub const ICONS: [&str; 5] = ["minimize", "crop_square", "filter_none", "close", "more_vert"];
+
+/// The overflow button: icon and text key (Google's overflow indicator, "more options").
+pub const OVERFLOW_ICON: &str = "more_vert";
+pub const OVERFLOW_TEXT_KEY: &str = "title_bar.more";
 
 /// Window buttons on the left and on the right, each in order from left to right.
 #[derive(Default, PartialEq, Eq, Debug)]
@@ -162,7 +177,223 @@ fn kwinrc_path() -> Option<PathBuf> {
     non_empty("XDG_CONFIG_HOME").or_else(|| non_empty("HOME").map(|h| h.join(".config"))).map(|c| c.join("kwinrc"))
 }
 
+// ── The app's buttons ──
+
+/// Side of an app button in reading order (as in `title_bar.toml`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Side {
+    Start,
+    Center,
+    End,
+}
+
+impl Side {
+    fn from_name(name: &str) -> Side {
+        match name {
+            "start" => Side::Start,
+            "center" => Side::Center,
+            _ => Side::End,
+        }
+    }
+}
+
+/// Most places on the side end, the overflow button included (Google's `maxItemCount`; our decision: 3).
+pub const END_MAX: usize = 3;
+
+/// What sits at a place of the bar.
+#[repr(u32)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SlotKind {
+    /// An app button (index into the buttons of `title_bar.toml`).
+    App = 0,
+    /// A window button (`WindowButton`).
+    Window = 1,
+    /// The overflow button ⋮.
+    Overflow = 2,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Slot {
+    pub kind: SlotKind,
+    pub index: u32,
+}
+
+const fn app(i: usize) -> Slot {
+    Slot { kind: SlotKind::App, index: i as u32 }
+}
+const fn window(b: WindowButton) -> Slot {
+    Slot { kind: SlotKind::Window, index: b as u32 }
+}
+const OVERFLOW: Slot = Slot { kind: SlotKind::Overflow, index: 0 };
+
+/// The bar from left to right: left group, center group, right group; and the app buttons in the overflow
+/// menu (in reading order).
+#[derive(Default, PartialEq, Eq, Debug)]
+pub struct Layout {
+    pub left: Vec<Slot>,
+    pub center: Vec<Slot>,
+    pub right: Vec<Slot>,
+    pub overflow: Vec<u32>,
+}
+
+/// Order of the buttons of one side: those with a position by position, then the others in file order.
+fn ordered(buttons: &[(Side, Option<i64>)], side: Side) -> Vec<usize> {
+    let mut with: Vec<(i64, usize)> = Vec::new();
+    let mut without = Vec::new();
+    for (i, (s, position)) in buttons.iter().enumerate() {
+        if *s == side {
+            match position {
+                Some(p) => with.push((*p, i)),
+                None => without.push(i),
+            }
+        }
+    }
+    with.sort();
+    with.into_iter().map(|(_, i)| i).chain(without).collect()
+}
+
+/// Arranges the app's buttons (side and position of each) and the window buttons in a bar `width` px wide.
+/// Window buttons stay outermost on their side, app buttons follow inwards. Reading order runs from the
+/// start of a side (left to right; right to left for right-to-left languages). On the side end at most
+/// `END_MAX` places, ⋮ included; if the bar is too narrow, more buttons go into the overflow menu – always
+/// the last ones (`AppBarRow`).
+pub fn layout(buttons: &[(Side, Option<i64>)], windows: &WindowButtons, rtl: bool, width: f64) -> Layout {
+    let start = ordered(buttons, Side::Start);
+    let center = ordered(buttons, Side::Center);
+    let end = ordered(buttons, Side::End);
+    let size = button_size();
+    let room = |places: usize| -> f64 {
+        if places == 0 { 0.0 } else { places as f64 * size + (places - 1) as f64 * BUTTON_SPACING }
+    };
+    // places on the two sides that do not depend on the overflow
+    let fixed = windows.left.len() + windows.right.len() + start.len();
+    // everything in one row: both edges, the buttons, the spacing between them
+    let fits = |end_places: usize| -> bool { end_places == 0 || 2.0 * EDGE_PADDING + room(fixed + end_places) <= width };
+    // how many end buttons stay visible
+    let mut visible = end.len();
+    if visible > END_MAX {
+        visible = END_MAX - 1;
+    }
+    while visible > 0 && !fits(visible + usize::from(visible < end.len())) {
+        visible -= 1;
+    }
+    let overflow: Vec<u32> = end[visible..].iter().map(|&i| i as u32).collect();
+    let mut end_slots: Vec<Slot> = end[..visible].iter().map(|&i| app(i)).collect();
+    if !overflow.is_empty() {
+        end_slots.push(OVERFLOW);
+    }
+    let start_slots: Vec<Slot> = start.iter().map(|&i| app(i)).collect();
+    let mut center_slots: Vec<Slot> = center.iter().map(|&i| app(i)).collect();
+    let windows_left: Vec<Slot> = windows.left.iter().map(|&b| window(b)).collect();
+    let windows_right: Vec<Slot> = windows.right.iter().map(|&b| window(b)).collect();
+    // reading order → left to right: mirrored for right-to-left languages
+    let (mut reading_start, mut reading_end) = (start_slots, end_slots);
+    if rtl {
+        reading_start.reverse();
+        reading_end.reverse();
+        center_slots.reverse();
+        std::mem::swap(&mut reading_start, &mut reading_end);
+    }
+    // now: reading_start = app buttons of the left side, reading_end = of the right side (left to right)
+    let mut left = windows_left;
+    left.extend(reading_start);
+    let mut right = reading_end;
+    right.extend(windows_right);
+    Layout { left, center: center_slots, right, overflow }
+}
+
+/// The app's buttons from the configuration: side and position of each.
+fn configured() -> Vec<(Side, Option<i64>)> {
+    config::BUTTON.iter().map(|b| (Side::from_name(b.side), b.position)).collect()
+}
+
+/// Icon, text key and id (what QML gets on a click) of an app button.
+pub fn app_button(index: usize) -> Option<(&'static str, &'static str, &'static str)> {
+    config::BUTTON.get(index).map(|b| (b.icon, b.text, b.id.unwrap_or(b.text)))
+}
+
 // ── C interface ──
+
+/// A place of the bar for the bridge.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct SlotC {
+    pub kind: u32,
+    pub index: u32,
+}
+
+/// The bar for the bridge: up to 16 places per group, the overflow menu's buttons.
+#[repr(C)]
+pub struct LayoutC {
+    pub left: [SlotC; 16],
+    pub left_len: u32,
+    pub center: [SlotC; 16],
+    pub center_len: u32,
+    pub right: [SlotC; 16],
+    pub right_len: u32,
+    pub overflow: [u32; 32],
+    pub overflow_len: u32,
+}
+
+/// Arranges the bar (`rtl`: right-to-left language; `width`: width of the bar in px).
+///
+/// # Safety
+/// `out` is valid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn m3e_title_bar_layout(rtl: bool, width: f64, out: *mut LayoutC) {
+    let l = layout(&configured(), &window_buttons(&current_system(), rtl), rtl, width);
+    let fill = |slots: &[Slot], dst: &mut [SlotC; 16]| -> u32 {
+        for (d, s) in dst.iter_mut().zip(slots) {
+            *d = SlotC { kind: s.kind as u32, index: s.index };
+        }
+        slots.len().min(16) as u32
+    };
+    let mut c = LayoutC {
+        left: [SlotC::default(); 16],
+        left_len: 0,
+        center: [SlotC::default(); 16],
+        center_len: 0,
+        right: [SlotC::default(); 16],
+        right_len: 0,
+        overflow: [0; 32],
+        overflow_len: 0,
+    };
+    c.left_len = fill(&l.left, &mut c.left);
+    c.center_len = fill(&l.center, &mut c.center);
+    c.right_len = fill(&l.right, &mut c.right);
+    for (d, s) in c.overflow.iter_mut().zip(&l.overflow) {
+        *d = *s;
+    }
+    c.overflow_len = l.overflow.len().min(32) as u32;
+    unsafe { *out = c };
+}
+
+/// Icon, text key or id of an app button (`what`: 0 icon, 1 text key, 2 id; UTF-8, static memory, length in
+/// `len`; unknown: empty). The overflow button: index `u32::MAX`.
+///
+/// # Safety
+/// `len` is valid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn m3e_title_bar_app_icon(index: u32, len: *mut usize) -> *const u8 {
+    let text = if index == u32::MAX { OVERFLOW_ICON } else { app_button(index as usize).map_or("", |b| b.0) };
+    unsafe { static_str(text, len) }
+}
+
+/// # Safety
+/// `len` is valid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn m3e_title_bar_app_text_key(index: u32, len: *mut usize) -> *const u8 {
+    let text = if index == u32::MAX { OVERFLOW_TEXT_KEY } else { app_button(index as usize).map_or("", |b| b.1) };
+    unsafe { static_str(text, len) }
+}
+
+/// # Safety
+/// `len` is valid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn m3e_title_bar_app_id(index: u32, len: *mut usize) -> *const u8 {
+    let text = app_button(index as usize).map_or("", |b| b.2);
+    unsafe { static_str(text, len) }
+}
 
 /// Measures of the title bar in pixels.
 #[repr(C)]
@@ -235,6 +466,55 @@ unsafe fn static_str(text: &'static str, len: *mut usize) -> *const u8 {
 mod tests {
     use super::WindowButton::{Close, Maximize, Minimize};
     use super::*;
+
+    fn win(left: Vec<WindowButton>, right: Vec<WindowButton>) -> WindowButtons {
+        WindowButtons { left, right }
+    }
+
+    #[test]
+    fn app_buttons_in_reading_order() {
+        use super::Side::{End, Start};
+        let windows = win(vec![], vec![Minimize, Maximize, Close]);
+        // file: end (no position), start, end position 1 → end: index 2 first, then 0
+        let buttons = [(End, None), (Start, None), (End, Some(1))];
+        let l = layout(&buttons, &windows, false, 800.0);
+        assert_eq!(l.left, vec![app(1)]);
+        assert_eq!(l.right, vec![app(2), app(0), window(Minimize), window(Maximize), window(Close)]);
+        assert!(l.overflow.is_empty());
+        // right to left: start goes right (next to the window buttons, which are mirrored to the left)
+        let l = layout(&buttons, &mirrored(windows), true, 800.0);
+        assert_eq!(l.left, vec![window(Close), window(Maximize), window(Minimize), app(0), app(2)]);
+        assert_eq!(l.right, vec![app(1)]);
+    }
+
+    #[test]
+    fn overflow_by_count_and_width() {
+        use super::Side::End;
+        let windows = win(vec![], vec![Close]);
+        let four = [(End, None), (End, None), (End, None), (End, None)];
+        // more than 3 places: 2 buttons + ⋮, the last ones go into the menu
+        let l = layout(&four, &windows, false, 800.0);
+        assert_eq!(l.right, vec![app(0), app(1), OVERFLOW, window(Close)]);
+        assert_eq!(l.overflow, vec![2, 3]);
+        // exactly 3: no overflow
+        let l = layout(&four[..3], &windows, false, 800.0);
+        assert_eq!(l.right, vec![app(0), app(1), app(2), window(Close)]);
+        // narrow: 4 + 3 · 36 + 32 = 144 → room for close, one button and ⋮ only
+        let l = layout(&four[..3], &windows, false, 112.0);
+        assert_eq!(l.right, vec![app(0), OVERFLOW, window(Close)]);
+        assert_eq!(l.overflow, vec![1, 2]);
+        // very narrow: only ⋮
+        let l = layout(&four[..3], &windows, false, 60.0);
+        assert_eq!(l.right, vec![OVERFLOW, window(Close)]);
+    }
+
+    #[test]
+    fn configured_buttons_of_the_example() {
+        // the library's tests use library/config/example: one button at the end
+        assert_eq!(configured(), vec![(Side::End, Some(1))]);
+        assert_eq!(app_button(0), Some(("more_vert", "title_bar.more", "example")));
+        assert_eq!(app_button(1), None);
+    }
 
     #[test]
     fn windows_right() {

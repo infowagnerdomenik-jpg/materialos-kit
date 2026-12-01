@@ -2,3 +2,4 @@ title_bar.minimize = Minimitza
 title_bar.maximize = Maximitza
 title_bar.restore = Restaura
 title_bar.close = Tanca
+title_bar.more = Més opcions

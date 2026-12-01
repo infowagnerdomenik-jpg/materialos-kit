@@ -1,0 +1,6 @@
+# Texts of the catalog app. Keys app.…; every language has exactly the keys of en.txt.
+app.menu = Valmynd
+app.search = Leita
+app.design = Útlit
+app.share = Deila
+app.help = Hjálp

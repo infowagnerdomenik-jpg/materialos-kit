@@ -2,3 +2,4 @@ title_bar.minimize = Minimalizovat
 title_bar.maximize = Maximalizovat
 title_bar.restore = Obnovit
 title_bar.close = Zavřít
+title_bar.more = Další možnosti

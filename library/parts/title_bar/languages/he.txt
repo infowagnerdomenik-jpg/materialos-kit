@@ -2,3 +2,4 @@ title_bar.minimize = מזעור
 title_bar.maximize = הגדלה
 title_bar.restore = שחזור
 title_bar.close = סגירה
+title_bar.more = אפשרויות נוספות

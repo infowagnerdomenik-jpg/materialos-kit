@@ -1,0 +1,6 @@
+# Texts of the catalog app. Keys app.…; every language has exactly the keys of en.txt.
+app.menu = Menyu
+app.search = Axtarış
+app.design = Dizayn
+app.share = Paylaş
+app.help = Yardım

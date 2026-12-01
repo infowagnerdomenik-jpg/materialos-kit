@@ -1,0 +1,6 @@
+# Texts of the catalog app. Keys app.…; every language has exactly the keys of en.txt.
+app.menu = ເມນູ
+app.search = ຊອກຫາ
+app.design = ການອອກແບບ
+app.share = ແບ່ງປັນ
+app.help = ຊ່ວຍເຫຼືອ

@@ -2,3 +2,4 @@ title_bar.minimize = ချုံ့ရန်
 title_bar.maximize = ချဲ့ရန်
 title_bar.restore = ပြန်ထားရန်
 title_bar.close = ပိတ်ရန်
+title_bar.more = နောက်ထပ် ရွေးစရာများ

@@ -2,3 +2,4 @@ title_bar.minimize = Réduire
 title_bar.maximize = Agrandir
 title_bar.restore = Restaurer
 title_bar.close = Fermer
+title_bar.more = Plus d'options

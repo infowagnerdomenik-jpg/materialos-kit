@@ -2,3 +2,4 @@ title_bar.minimize = Thu nhỏ
 title_bar.maximize = Phóng to
 title_bar.restore = Khôi phục
 title_bar.close = Đóng
+title_bar.more = Tùy chọn khác

@@ -2,3 +2,4 @@ title_bar.minimize = Sumažinti
 title_bar.maximize = Išdidinti
 title_bar.restore = Atkurti
 title_bar.close = Uždaryti
+title_bar.more = Daugiau parinkčių

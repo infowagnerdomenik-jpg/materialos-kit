@@ -2,3 +2,4 @@ title_bar.minimize = I-minimize
 title_bar.maximize = I-maximize
 title_bar.restore = Ibalik
 title_bar.close = Isara
+title_bar.more = Higit pang opsyon

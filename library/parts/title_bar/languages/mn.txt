@@ -2,3 +2,4 @@ title_bar.minimize = Багасгах
 title_bar.maximize = Томруулах
 title_bar.restore = Сэргээх
 title_bar.close = Хаах
+title_bar.more = Бусад сонголт

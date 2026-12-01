@@ -2,3 +2,4 @@ title_bar.minimize = Minimer
 title_bar.maximize = Maksimer
 title_bar.restore = Gendan
 title_bar.close = Luk
+title_bar.more = Flere valgmuligheder

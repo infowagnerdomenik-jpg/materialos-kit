@@ -2,5 +2,5 @@
 m3e_part(title_bar
     QML M3TitleBar.qml M3TitleBarButton.qml M3WindowButton.qml
     SOURCES title_bar.h
-    ICONS minimize crop_square filter_none close
+    ICONS minimize crop_square filter_none close more_vert
 )

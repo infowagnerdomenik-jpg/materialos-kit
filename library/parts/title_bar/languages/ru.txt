@@ -2,3 +2,4 @@ title_bar.minimize = Свернуть
 title_bar.maximize = Развернуть
 title_bar.restore = Восстановить
 title_bar.close = Закрыть
+title_bar.more = Другие параметры

@@ -2,3 +2,4 @@ title_bar.minimize = ಕಿರಿದುಗೊಳಿಸಿ
 title_bar.maximize = ಹಿರಿದುಗೊಳಿಸಿ
 title_bar.restore = ಮರುಸ್ಥಾಪಿಸಿ
 title_bar.close = ಮುಚ್ಚಿ
+title_bar.more = ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು

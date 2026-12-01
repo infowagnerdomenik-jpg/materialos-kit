@@ -2,3 +2,4 @@ title_bar.minimize = Pienennä
 title_bar.maximize = Suurenna
 title_bar.restore = Palauta
 title_bar.close = Sulje
+title_bar.more = Lisää vaihtoehtoja

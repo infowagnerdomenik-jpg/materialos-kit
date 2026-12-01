@@ -1,0 +1,6 @@
+# Texts of the catalog app. Keys app.…; every language has exactly the keys of en.txt.
+app.menu = Izbornik
+app.search = Pretraži
+app.design = Dizajn
+app.share = Dijeli
+app.help = Pomoć

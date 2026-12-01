@@ -2,3 +2,4 @@ title_bar.minimize = 最小化
 title_bar.maximize = 最大化
 title_bar.restore = 元に戻す
 title_bar.close = 閉じる
+title_bar.more = その他のオプション

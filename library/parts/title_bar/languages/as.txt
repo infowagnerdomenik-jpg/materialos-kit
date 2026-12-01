@@ -2,3 +2,4 @@ title_bar.minimize = সৰু কৰক
 title_bar.maximize = ডাঙৰ কৰক
 title_bar.restore = পুনঃস্থাপন কৰক
 title_bar.close = বন্ধ কৰক
+title_bar.more = অধিক বিকল্প

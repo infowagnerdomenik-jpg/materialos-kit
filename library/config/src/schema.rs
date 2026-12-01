@@ -4,10 +4,10 @@
 //!
 //! ```toml
 //! [version]
-//! type = "string"            # string | integer | float | boolean | list | enum
+//! type = "string"            # string | integer | float | boolean | list | enum | tables
 //! item = "string"            # for lists: type of the items
 //! values = ["a", "b"]        # for enums: the allowed values
-//! check = "version"          # extra check: app_id | version | part | icon | color | svg
+//! check = "version"          # extra check: app_id | version | part | icon | color | svg | text
 //! min = 0                    # for numbers: smallest and largest allowed value
 //! max = 100
 //! required = true            # must be set (otherwise `default` applies, or the key stays unset)
@@ -17,6 +17,21 @@
 //! ```
 //!
 //! Every key needs documentation in English and German – it is the source of the documentation.
+//!
+//! `tables` is a list of tables (`[[button]]` in the configuration); its keys are described in `fields`
+//! like the keys of a file. Rules across the tables: `unique` – no two tables may have the same values in
+//! these fields (tables that leave one of them unset are not compared); `limit_by` + `limits` – at most
+//! so many tables per value of a field:
+//!
+//! ```toml
+//! [button]
+//! type = "tables"
+//! unique = ["side", "position"]
+//! limit_by = "side"
+//! limits.start = 1
+//! fields.text.type = "string"
+//! …
+//! ```
 
 use crate::toml::{Table, Value};
 
@@ -26,9 +41,12 @@ pub trait Checks {
     fn is_icon(&self, name: &str) -> bool;
     /// Is `path` (relative to the app's folder) an SVG file?
     fn is_svg(&self, path: &str) -> bool;
+    /// Is `key` a text key in the languages of the app or of a part (e.g. `app.history`)?
+    fn is_text(&self, key: &str) -> bool;
     /// All names, for suggestions when a name is misspelled.
     fn parts(&self) -> Vec<String>;
     fn icons(&self) -> Vec<String>;
+    fn texts(&self) -> Vec<String>;
 }
 
 /// One key of a schema.
@@ -54,6 +72,17 @@ pub enum Kind {
     Boolean,
     List(Box<Kind>),
     Enum(Vec<String>),
+    /// A list of tables with their own keys and rules across them.
+    Tables(Box<Tables>),
+}
+
+/// The keys of the tables of a `tables` key and the rules across them.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tables {
+    pub fields: Schema,
+    pub unique: Vec<String>,
+    pub limit_by: Option<String>,
+    pub limits: Vec<(String, i64)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -70,6 +99,8 @@ pub enum Check {
     Color,
     /// An SVG file in the app's folder (path relative to it).
     Svg,
+    /// A text key of the app's or a part's languages (`app.history`).
+    Text,
 }
 
 /// A schema: the keys of one configuration file.
@@ -105,7 +136,12 @@ impl Schema {
             match config.get(&key.name) {
                 Some(value) => match check_value(&key.kind, key.check, value, checks).and_then(|()| check_range(key, value)) {
                     Ok(()) => {
-                        out.insert(key.name.clone(), value.clone());
+                        let value = match (&key.kind, value) {
+                            // tables: with their defaults filled in
+                            (Kind::Tables(t), Value::Array(items)) => Value::Array(check_tables(t, items, checks).unwrap_or_default()),
+                            _ => value.clone(),
+                        };
+                        out.insert(key.name.clone(), value);
                     }
                     Err(e) => errors.push(format!("{}: {e}", key.name)),
                 },
@@ -122,7 +158,8 @@ impl Schema {
 }
 
 fn key(name: &str, def: &Table) -> Result<Key, String> {
-    const FIELDS: [&str; 9] = ["type", "item", "values", "check", "required", "default", "doc", "min", "max"];
+    const FIELDS: [&str; 13] =
+        ["type", "item", "values", "check", "required", "default", "doc", "min", "max", "fields", "unique", "limit_by", "limits"];
     if let Some(unknown) = def.keys().find(|k| !FIELDS.contains(&k.as_str())) {
         return Err(format!("{name}: unknown schema field '{unknown}'"));
     }
@@ -149,8 +186,14 @@ fn key(name: &str, def: &Table) -> Result<Key, String> {
             ),
             _ => return Err(format!("{name}: enums need a non-empty 'values' list")),
         },
+        "tables" => Kind::Tables(Box::new(tables(name, def)?)),
         other => simple_kind(other).ok_or_else(|| format!("{name}.type: unknown type '{other}'"))?,
     };
+    if !matches!(kind, Kind::Tables(_)) {
+        if let Some(field) = ["fields", "unique", "limit_by", "limits"].into_iter().find(|f| def.contains_key(*f)) {
+            return Err(format!("{name}.{field}: only for tables"));
+        }
+    }
     let check = match text("check")?.as_deref() {
         None => None,
         Some("app_id") => Some(Check::AppId),
@@ -159,6 +202,7 @@ fn key(name: &str, def: &Table) -> Result<Key, String> {
         Some("icon") => Some(Check::Icon),
         Some("color") => Some(Check::Color),
         Some("svg") => Some(Check::Svg),
+        Some("text") => Some(Check::Text),
         Some(other) => return Err(format!("{name}.check: unknown check '{other}'")),
     };
     let required = match def.get("required") {
@@ -199,10 +243,16 @@ fn key(name: &str, def: &Table) -> Result<Key, String> {
             fn is_svg(&self, _: &str) -> bool {
                 true
             }
+            fn is_text(&self, _: &str) -> bool {
+                true
+            }
             fn parts(&self) -> Vec<String> {
                 Vec::new()
             }
             fn icons(&self) -> Vec<String> {
+                Vec::new()
+            }
+            fn texts(&self) -> Vec<String> {
                 Vec::new()
             }
         }
@@ -213,6 +263,79 @@ fn key(name: &str, def: &Table) -> Result<Key, String> {
         check_range(&key, d).map_err(|e| format!("{name}.default: {e}"))?;
     }
     Ok(key)
+}
+
+/// The description of a `tables` key: its fields and the rules across the tables.
+fn tables(name: &str, def: &Table) -> Result<Tables, String> {
+    let fields = match def.get("fields") {
+        Some(Value::Table(f)) if !f.is_empty() => Schema::from_table(f).map_err(|e| format!("{name}.fields.{e}"))?,
+        _ => return Err(format!("{name}: tables need 'fields'")),
+    };
+    let field_name = |v: &Value, what: &str| -> Result<String, String> {
+        match v {
+            Value::String(f) if fields.keys.iter().any(|k| &k.name == f) => Ok(f.clone()),
+            Value::String(f) => Err(format!("{name}.{what}: there is no field '{f}'")),
+            _ => Err(format!("{name}.{what}: must name fields")),
+        }
+    };
+    let unique = match def.get("unique") {
+        None => Vec::new(),
+        Some(Value::Array(items)) => items.iter().map(|v| field_name(v, "unique")).collect::<Result<_, _>>()?,
+        Some(_) => return Err(format!("{name}.unique: must be a list of fields")),
+    };
+    let limit_by = def.get("limit_by").map(|v| field_name(v, "limit_by")).transpose()?;
+    let limits = match def.get("limits") {
+        None => Vec::new(),
+        Some(Value::Table(t)) if limit_by.is_some() => t
+            .iter()
+            .map(|(k, v)| match v {
+                Value::Integer(n) if *n >= 0 => Ok((k.clone(), *n)),
+                _ => Err(format!("{name}.limits.{k}: must be a number of tables")),
+            })
+            .collect::<Result<_, _>>()?,
+        Some(_) => return Err(format!("{name}.limits: needs 'limit_by' and a table of numbers")),
+    };
+    Ok(Tables { fields, unique, limit_by, limits })
+}
+
+/// Checks a list of tables: every table against the fields (defaults filled in), then the rules across them.
+/// Returns the checked tables.
+fn check_tables(tables: &Tables, items: &[Value], checks: &dyn Checks) -> Result<Vec<Value>, String> {
+    let mut out = Vec::new();
+    let mut errors = Vec::new();
+    for (i, item) in items.iter().enumerate() {
+        let Value::Table(t) = item else {
+            errors.push(format!("item {}: must be a table ([[…]])", i + 1));
+            continue;
+        };
+        match tables.fields.validate(t, checks) {
+            Ok(v) => out.push(v),
+            Err(e) => errors.extend(e.into_iter().map(|e| format!("item {}: {e}", i + 1))),
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    if !tables.unique.is_empty() {
+        let mut seen: Vec<(usize, Vec<&Value>)> = Vec::new();
+        for (i, t) in out.iter().enumerate() {
+            let values: Option<Vec<&Value>> = tables.unique.iter().map(|f| t.get(f)).collect();
+            let Some(values) = values else { continue };
+            if let Some((j, _)) = seen.iter().find(|(_, v)| *v == values) {
+                return Err(format!("items {} and {} have the same {}", j + 1, i + 1, tables.unique.join(" and ")));
+            }
+            seen.push((i, values));
+        }
+    }
+    if let Some(field) = &tables.limit_by {
+        for (value, max) in &tables.limits {
+            let count = out.iter().filter(|t| matches!(t.get(field), Some(Value::String(s)) if s == value)).count();
+            if count as i64 > *max {
+                return Err(format!("{count} items with {field} = \"{value}\" (at most {max})"));
+            }
+        }
+    }
+    Ok(out.into_iter().map(Value::Table).collect())
 }
 
 fn simple_kind(name: &str) -> Option<Kind> {
@@ -232,6 +355,7 @@ fn check_value(kind: &Kind, check: Option<Check>, value: &Value, checks: &dyn Ch
         (Kind::Integer, Value::Integer(_)) | (Kind::Float, Value::Float(_) | Value::Integer(_)) | (Kind::Boolean, Value::Boolean(_)) => Ok(()),
         (Kind::Enum(values), Value::String(s)) if values.contains(s) => Ok(()),
         (Kind::Enum(values), Value::String(s)) => Err(format!("'{s}' is not allowed{} (allowed: {})", suggestion(s, values), values.join(", "))),
+        (Kind::Tables(tables), Value::Array(items)) => check_tables(tables, items, checks).map(|_| ()),
         (Kind::List(item), Value::Array(items)) => {
             for (i, v) in items.iter().enumerate() {
                 check_value(item, check, v, checks).map_err(|e| format!("item {}: {e}", i + 1))?;
@@ -270,6 +394,7 @@ fn describe(kind: &Kind) -> String {
         Kind::Boolean => "true or false".into(),
         Kind::List(item) => format!("a list of {}", describe(item)),
         Kind::Enum(values) => format!("one of {}", values.join(", ")),
+        Kind::Tables(_) => "a list of tables ([[…]])".into(),
     }
 }
 
@@ -300,6 +425,13 @@ fn check_text(check: Check, s: &str, checks: &dyn Checks) -> Result<(), String> 
         }
         Check::Icon => {
             if checks.is_icon(s) { Ok(()) } else { Err(format!("there is no icon '{s}'{}", suggestion(s, &checks.icons()))) }
+        }
+        Check::Text => {
+            if checks.is_text(s) {
+                Ok(())
+            } else {
+                Err(format!("there is no text '{s}' in the languages{}", suggestion(s, &checks.texts())))
+            }
         }
     }
 }
@@ -347,11 +479,17 @@ mod tests {
         fn is_svg(&self, path: &str) -> bool {
             path == "icon/icon.svg"
         }
+        fn is_text(&self, key: &str) -> bool {
+            key == "app.history"
+        }
         fn parts(&self) -> Vec<String> {
             vec!["window".into(), "icons".into()]
         }
         fn icons(&self) -> Vec<String> {
             vec!["close".into()]
+        }
+        fn texts(&self) -> Vec<String> {
+            vec!["app.history".into()]
         }
     }
 
@@ -459,5 +597,49 @@ doc.de = "Stil."
         assert!(bad("[a]\ntype = \"list\"\ndoc.en = \"x\"\ndoc.de = \"x\"\n").contains("need 'item'"));
         assert!(bad("[a]\ntype = \"string\"\nrequred = true\ndoc.en = \"x\"\ndoc.de = \"x\"\n").contains("unknown schema field"));
         assert!(bad("[a]\ntype = \"string\"\nrequired = true\ndefault = \"x\"\ndoc.en = \"x\"\ndoc.de = \"x\"\n").contains("cannot have a default"));
+    }
+
+    #[test]
+    fn tables_with_rules() {
+        let schema = r#"
+[button]
+type = "tables"
+unique = ["side", "position"]
+limit_by = "side"
+limits.start = 1
+default = []
+doc.en = "Buttons."
+doc.de = "Knöpfe."
+fields.text.type = "string"
+fields.text.check = "text"
+fields.text.required = true
+fields.text.doc.en = "Text."
+fields.text.doc.de = "Text."
+fields.side.type = "enum"
+fields.side.values = ["start", "end"]
+fields.side.default = "end"
+fields.side.doc.en = "Side."
+fields.side.doc.de = "Seite."
+fields.position.type = "integer"
+fields.position.min = 1
+fields.position.doc.en = "Position."
+fields.position.doc.de = "Position."
+"#;
+        let schema = Schema::from_table(&parse(schema).unwrap()).unwrap();
+        let run = |config: &str| schema.validate(&parse(config).unwrap(), &Known);
+        // defaults are filled in per table
+        let out = run("[[button]]\ntext = \"app.history\"\n").unwrap();
+        let Value::Array(items) = &out["button"] else { panic!() };
+        let Value::Table(first) = &items[0] else { panic!() };
+        assert_eq!(first["side"], Value::String("end".into()));
+        // mistakes inside a table, same position twice, too many on one side
+        let e = run("[[button]]\ntext = \"app.histroy\"\n").unwrap_err().join("\n");
+        assert!(e.contains("button: item 1: text: there is no text 'app.histroy' in the languages – did you mean 'app.history'?"), "{e}");
+        let e = run("[[button]]\ntext = \"app.history\"\nposition = 2\n[[button]]\ntext = \"app.history\"\nposition = 2\n").unwrap_err().join("\n");
+        assert!(e.contains("items 1 and 2 have the same side and position"), "{e}");
+        let e = run("[[button]]\ntext = \"app.history\"\nside = \"start\"\n[[button]]\ntext = \"app.history\"\nside = \"start\"\n").unwrap_err().join("\n");
+        assert!(e.contains("2 items with side = \"start\" (at most 1)"), "{e}");
+        // without a position nothing is compared
+        assert!(run("[[button]]\ntext = \"app.history\"\n[[button]]\ntext = \"app.history\"\n").is_ok());
     }
 }

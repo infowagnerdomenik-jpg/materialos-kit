@@ -1,0 +1,6 @@
+# Texts of the catalog app. Keys app.…; every language has exactly the keys of en.txt.
+app.menu = メニュー
+app.search = 検索
+app.design = デザイン
+app.share = 共有
+app.help = ヘルプ

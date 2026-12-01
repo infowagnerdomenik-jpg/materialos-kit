@@ -1,0 +1,6 @@
+# Texts of the catalog app. Keys app.…; every language has exactly the keys of en.txt.
+app.menu = Imenyu
+app.search = Sesha
+app.design = Idizayini
+app.share = Yabelana
+app.help = Usizo

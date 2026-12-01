@@ -2,3 +2,4 @@ title_bar.minimize = Minimizează
 title_bar.maximize = Maximizează
 title_bar.restore = Restabilește
 title_bar.close = Închide
+title_bar.more = Mai multe opțiuni

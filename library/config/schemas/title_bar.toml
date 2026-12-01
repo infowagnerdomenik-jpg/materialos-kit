@@ -1,0 +1,45 @@
+# Schema of app/config/title_bar.toml: the app's own buttons in the title bar (the window buttons are added
+# by the library). Rules as in Google's app bar (Compose AppBarRow): buttons in reading order, the last ones
+# move into the overflow menu (⋮) at the end. Details: Notion, element "title_bar".
+
+[button]
+type = "tables"
+unique = ["side", "position"]
+limit_by = "side"
+limits.start = 1
+limits.center = 3
+default = []
+doc.en = "A button of the title bar ([[button]] once per button). Only `text` and `icon` are needed. On the side end at most 3 places are shown, the overflow button ⋮ included (Google's maxItemCount); further buttons, and buttons that do not fit into the window, go into its menu. The icon is registered by itself."
+doc.de = "Ein Knopf der Leiste ([[button]] einmal je Knopf). Nötig sind nur `text` und `icon`. Auf der Seite end werden höchstens 3 Plätze gezeigt, der Überlaufknopf ⋮ mitgezählt (Googles maxItemCount); weitere Knöpfe und Knöpfe, die nicht ins Fenster passen, wandern in sein Menü. Das Symbol wird von selbst angemeldet."
+
+[button.fields.text]
+type = "string"
+check = "text"
+required = true
+doc.en = "Text key (e.g. app.history): tooltip, name for screen readers and the item in the overflow menu – in all 80 languages."
+doc.de = "Textschlüssel (z. B. app.history): Hinweis, Name für Screenreader und Eintrag im Überlaufmenü – in allen 80 Sprachen."
+
+[button.fields.icon]
+type = "string"
+check = "icon"
+required = true
+doc.en = "Material Symbol of the button (e.g. history)."
+doc.de = "Material Symbol des Knopfs (z. B. history)."
+
+[button.fields.id]
+type = "string"
+doc.en = "Name the button reports to QML when clicked (M3TitleBar onTriggered); without one, the text key."
+doc.de = "Name, den der Knopf beim Klick an QML meldet (M3TitleBar onTriggered); ohne ihn der Textschlüssel."
+
+[button.fields.side]
+type = "enum"
+values = ["start", "center", "end"]
+default = "end"
+doc.en = "Side of the bar in reading order: start (left; right in right-to-left languages, at most 1), end (the other side) or center (possible, but not used by our apps; at most 3)."
+doc.de = "Seite der Leiste in Leserichtung: start (links; rechts bei Sprachen von rechts nach links, höchstens 1), end (die andere Seite) oder center (möglich, wird in unseren Apps nicht verwendet; höchstens 3)."
+
+[button.fields.position]
+type = "integer"
+min = 1
+doc.en = "Place on its side, counted in reading order from the start of the side (1 = first). Without one: the order in this file, after those with a position."
+doc.de = "Platz auf seiner Seite, gezählt in Leserichtung vom Anfang der Seite (1 = erster). Ohne: die Reihenfolge in dieser Datei, nach denen mit Position."

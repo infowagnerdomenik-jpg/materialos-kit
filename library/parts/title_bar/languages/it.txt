@@ -2,3 +2,4 @@ title_bar.minimize = Riduci a icona
 title_bar.maximize = Ingrandisci
 title_bar.restore = Ripristina
 title_bar.close = Chiudi
+title_bar.more = Altre opzioni

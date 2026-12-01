@@ -31,8 +31,8 @@ library/              die Bibliothek M3E
     window/           Standardfenster M3Window: oben die Leiste, darunter die Hauptseite, in einem
                       gemeinsamen Rahmen mit runden Ecken (eckig, wenn es den Bildschirm füllt)
     title_bar/        eigene Fensterleiste M3TitleBar (ersetzt die des Systems): verschieben, Fensterknöpfe
-                      je nach System, Einstellung und Schreibrichtung; Knöpfe mit Hover-Kreis, Hinweis
-                      und Namen für Bedienungshilfen (M3TitleBarButton)
+                      je nach System, Einstellung und Schreibrichtung; die Knöpfe der App aus
+                      config/title_bar.toml mit Überlaufmenü ⋮ (Googles App-Leisten-Regeln)
     icon_button/      M3IconButton: Googles Icon-Button – fünf Größen, drei Breiten, rund oder eckig,
                       standard/filled/tonal/outlined, Umschalter; Formwechsel beim Drücken
     tooltip/          M3Tooltip: kurzer Text nach längerem Zeigen
@@ -46,6 +46,7 @@ app/                  die Katalog-App
     app.toml          Kennung, Name, Version, Icon
     parts.toml        die Teile, die die App nutzt
     icons.toml        Symbole, die die App selbst zeichnet (optional)
+    title_bar.toml    die Knöpfe der Leiste: Textschlüssel und Symbol (optional)
     theme/shape.toml  Eckenskala und Rand der App (optional, Standard = Google)
     theme/color.toml  Standardfarben und was der Nutzer ändern darf (optional)
     theme/motion.toml Bewegungsschema und ob die Animationsgeschwindigkeit des Systems gilt (optional)
@@ -56,7 +57,7 @@ tools/
   build-android.sh    APK bauen (arm64, Android 14+, Debug-Schlüssel) → target/
   native/             Rust-Teil der App (die einzige statische Rust-Bibliothek im Programm)
   main.cpp, Main.qml  Start; Fenster mit Leiste und Hauptseite
-  TitleBar.qml        die Leiste der App – hier wird sie eingestellt
+  TitleBar.qml        die Leiste der App – nur die Aktionen ihrer Knöpfe (onTriggered)
   MainPage.qml        die Hauptseite der App
 .qmllint.ini          QML-Prüfung: jede Warnung lässt den Build scheitern
 ```
@@ -74,6 +75,10 @@ auf einmal, mit Datei, Zeile oder Schlüssel – und einem Vorschlag bei falsch 
 config/app.toml: id: 'catalog' is not an id in reverse domain notation (e.g. de.materialos.Calculator)
 config/icons.toml: icons: item 1: there is no icon 'histroy' – did you mean 'history'?
 ```
+
+Listen von Tabellen (`[[button]]`) werden Tabelle für Tabelle geprüft, mit Regeln über alle hinweg (keine zwei
+Knöpfe am selben Platz, höchstens so viele je Seite). Textschlüssel müssen in den Sprachen stehen, Symbole in
+Material Symbols – und jedes Symbol, das in der Konfiguration vorkommt, wird von selbst angemeldet.
 
 Eine unbekannte Datei oder ein unbekannter Schlüssel ist ebenfalls ein Fehler. Zur Laufzeit wird nichts
 gelesen: Der Build macht aus den Einstellungen CMake-Werte und Rust-Konstanten.
@@ -139,6 +144,33 @@ nie über). Werte: Googles Bewegungs-Tokens (Jetpack Compose, Token-Version 41.1
   Androids Animationsmaßstab, KDEs Animationsgeschwindigkeit – und schaltet Bewegung ab bei „Bewegung
   reduzieren“ / „Animationen aus“ (Desktop-Portal, GNOME, Windows, Android „Animationen entfernen“): Dann
   springt jede Bewegung sofort an ihr Ende. Änderungen gelten sofort.
+
+## Leiste
+
+Die Knöpfe der Leiste stehen in `config/title_bar.toml`; `TitleBar.qml` hängt nur die Aktionen an:
+
+```toml
+[[button]]
+text = "app.menu"       # Textschlüssel: Hinweis, Screenreader, Eintrag im Überlaufmenü
+icon = "menu"
+side = "start"          # start | end (Standard) | center (möglich, wird nicht verwendet)
+
+[[button]]
+text = "app.search"
+icon = "search"
+position = 1            # optional: Platz auf seiner Seite in Leserichtung; sonst Reihenfolge in der Datei
+```
+
+```qml
+M3TitleBar { onTriggered: id => { if (id === "app.search") … } }   // id: der Textschlüssel oder `id`
+```
+
+Regeln wie in Googles App-Leiste (Compose `AppBarRow`): Knöpfe in Leserichtung (gespiegelt bei Sprachen von
+rechts nach links); auf der Seite end höchstens 3 Plätze, der Überlaufknopf ⋮ mitgezählt – weitere Knöpfe und
+Knöpfe, die nicht ins Fenster passen, wandern in sein Menü (die letzten zuerst). Start: höchstens 1. Die
+Fensterknöpfe bleiben außen auf ihrer Seite, die Knöpfe der App rücken nach innen. 4 px vom Rand (Google), was
+mit dem Rand der App (20) die optische Rundung der 32-px-Knöpfe ergibt. Der Build prüft Symbol, Textschlüssel in
+allen 80 Sprachen, doppelt belegte Plätze und die Höchstzahlen.
 
 ## Schrift-Rollen und Erhöhung
 

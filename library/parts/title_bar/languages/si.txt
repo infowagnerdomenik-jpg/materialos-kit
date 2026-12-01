@@ -2,3 +2,4 @@ title_bar.minimize = කුඩා කරන්න
 title_bar.maximize = විශාල කරන්න
 title_bar.restore = ප්‍රතිසාධනය කරන්න
 title_bar.close = වසන්න
+title_bar.more = තවත් විකල්ප

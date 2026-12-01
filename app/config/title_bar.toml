@@ -1,0 +1,23 @@
+# The buttons of the title bar. Schema and documentation: library/config/schemas/title_bar.toml
+# Only text key and icon are needed; the actions are attached in TitleBar.qml.
+
+[[button]]
+text = "app.menu"
+icon = "menu"
+side = "start"
+
+[[button]]
+text = "app.search"
+icon = "search"
+
+[[button]]
+text = "app.design"
+icon = "palette"
+
+[[button]]
+text = "app.share"
+icon = "share"
+
+[[button]]
+text = "app.help"
+icon = "help"

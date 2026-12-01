@@ -2,3 +2,4 @@ title_bar.minimize = 최소화
 title_bar.maximize = 최대화
 title_bar.restore = 이전 크기로 복원
 title_bar.close = 닫기
+title_bar.more = 옵션 더보기

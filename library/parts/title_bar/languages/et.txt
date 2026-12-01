@@ -2,3 +2,4 @@ title_bar.minimize = Minimeeri
 title_bar.maximize = Maksimeeri
 title_bar.restore = Taasta
 title_bar.close = Sule
+title_bar.more = Rohkem valikuid

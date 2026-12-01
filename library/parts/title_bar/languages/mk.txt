@@ -2,3 +2,4 @@ title_bar.minimize = Минимизирај
 title_bar.maximize = Максимизирај
 title_bar.restore = Врати
 title_bar.close = Затвори
+title_bar.more = Повеќе опции

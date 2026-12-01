@@ -2,3 +2,4 @@ title_bar.minimize = አሳንስ
 title_bar.maximize = አስፋ
 title_bar.restore = ወደነበረበት መልስ
 title_bar.close = ዝጋ
+title_bar.more = ተጨማሪ አማራጮች

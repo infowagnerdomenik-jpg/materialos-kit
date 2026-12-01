@@ -1,0 +1,6 @@
+# Texts of the catalog app. Keys app.…; every language has exactly the keys of en.txt.
+app.menu = Menüü
+app.search = Otsi
+app.design = Kujundus
+app.share = Jaga
+app.help = Abi

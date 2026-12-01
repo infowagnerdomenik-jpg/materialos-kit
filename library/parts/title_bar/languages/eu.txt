@@ -2,3 +2,4 @@ title_bar.minimize = Ikonotu
 title_bar.maximize = Maximizatu
 title_bar.restore = Leheneratu
 title_bar.close = Itxi
+title_bar.more = Aukera gehiago
