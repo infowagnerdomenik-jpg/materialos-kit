@@ -22,6 +22,10 @@ Window {
     readonly property bool fillsScreen: window.visibility === Window.Maximized
                                         || window.visibility === Window.FullScreen
     readonly property real cornerRadius: M3WindowBridge.cornerRadius(window.fillsScreen)
+    /// What the window shows (title bar and main page) – e.g. the source of a blurred background.
+    readonly property Item content: contentLayer
+    /// Layer above everything, inside the frame: pop-ups (menus) put themselves here.
+    readonly property Item overlay: overlayLayer
 
     title: M3App.name
     visible: true
@@ -29,7 +33,10 @@ Window {
     flags: M3WindowBridge.framed ? (Qt.Window | Qt.FramelessWindowHint)
                                  : (Qt.Window | Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint)
 
-    Component.onCompleted: M3WindowBridge.setSystemBarsDark(M3Color.dark)
+    Component.onCompleted: {
+        M3WindowBridge.setSystemBarsDark(M3Color.dark)
+        M3Overlay.attach(window, contentLayer, overlayLayer)
+    }
     Connections {
         target: M3Color
         function onChanged() { M3WindowBridge.setSystemBarsDark(M3Color.dark) }
@@ -50,34 +57,46 @@ Window {
             maskSpreadAtMin: 1
         }
 
-        // background of title bar and main page: Google's "surface"
-        Rectangle {
+        /// Title bar and main page.
+        Item {
+            id: contentLayer
             anchors.fill: parent
-            color: M3Color.surface
+
+            // background of title bar and main page: Google's "surface"
+            Rectangle {
+                anchors.fill: parent
+                color: M3Color.surface
+            }
+
+            Loader {
+                anchors.top: titleBarSlot.bottom
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                // keep clear of the system bars and cutouts (Android; 0 on the desktop)
+                anchors.bottomMargin: frame.SafeArea.margins.bottom
+                anchors.leftMargin: frame.SafeArea.margins.left
+                anchors.rightMargin: frame.SafeArea.margins.right
+                sourceComponent: window.page
+            }
+
+            // after the main page: tooltips of the title bar lie above it
+            Loader {
+                id: titleBarSlot
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.topMargin: frame.SafeArea.margins.top
+                anchors.leftMargin: frame.SafeArea.margins.left
+                anchors.rightMargin: frame.SafeArea.margins.right
+                sourceComponent: window.titleBar
+            }
         }
 
-        Loader {
-            anchors.top: titleBarSlot.bottom
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            // keep clear of the system bars and cutouts (Android; 0 on the desktop)
-            anchors.bottomMargin: frame.SafeArea.margins.bottom
-            anchors.leftMargin: frame.SafeArea.margins.left
-            anchors.rightMargin: frame.SafeArea.margins.right
-            sourceComponent: window.page
-        }
-
-        // after the main page: tooltips of the title bar lie above it
-        Loader {
-            id: titleBarSlot
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.topMargin: frame.SafeArea.margins.top
-            anchors.leftMargin: frame.SafeArea.margins.left
-            anchors.rightMargin: frame.SafeArea.margins.right
-            sourceComponent: window.titleBar
+        /// Pop-ups above title bar and main page (see `overlay`).
+        Item {
+            id: overlayLayer
+            anchors.fill: parent
         }
     }
 

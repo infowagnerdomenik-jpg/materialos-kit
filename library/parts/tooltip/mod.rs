@@ -10,8 +10,8 @@ pub const EDGE_MARGIN: f64 = 8.0;
 pub const MIN_HEIGHT: f64 = 24.0;
 pub const PADDING: f64 = 8.0;
 pub const RADIUS: f64 = 4.0;
-/// Font size (M3 body small).
-pub const FONT_SIZE: f64 = 12.0;
+/// Type role of the text (Google: plain tooltip supporting text = body small).
+pub const TEXT_ROLE: crate::typography::Role = crate::typography::Role::BodySmall;
 
 /// Position of the tooltip in the window: centered below the element, above it if it does not fit there;
 /// horizontally inside the window. `anchor` = (x, y, width, height) of the element in the window.
@@ -37,12 +37,13 @@ pub struct Metrics {
     pub min_height: f64,
     pub padding: f64,
     pub radius: f64,
-    pub font_size: f64,
+    /// Type role of the text (index of `typography::Role`).
+    pub text_role: u32,
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn m3e_tooltip_metrics() -> Metrics {
-    Metrics { min_height: MIN_HEIGHT, padding: PADDING, radius: RADIUS, font_size: FONT_SIZE }
+    Metrics { min_height: MIN_HEIGHT, padding: PADDING, radius: RADIUS, text_role: TEXT_ROLE as u32 }
 }
 
 /// Rectangle and point for the bridge.

@@ -60,7 +60,8 @@ Item {
         anchors.centerIn: parent
         text: tooltip.text
         color: M3Color.inverseOnSurface
-        font.family: M3Font.family
-        font.pixelSize: M3TooltipBridge.fontSize
+        font: M3Font.font(M3TooltipBridge.textRole)
+        lineHeight: M3Font.lineHeight(M3TooltipBridge.textRole)
+        lineHeightMode: Text.FixedHeight
     }
 }

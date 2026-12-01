@@ -11,7 +11,8 @@
 
 extern "C" {
 struct M3eTooltipMetrics {
-    double minHeight, padding, radius, fontSize;
+    double minHeight, padding, radius;
+    uint32_t textRole;
 };
 struct M3eRect {
     double x, y, width, height;
@@ -33,7 +34,8 @@ class TooltipBridge : public QObject
     Q_PROPERTY(double minHeight READ minHeight CONSTANT)
     Q_PROPERTY(double padding READ padding CONSTANT)
     Q_PROPERTY(double radius READ radius CONSTANT)
-    Q_PROPERTY(double fontSize READ fontSize CONSTANT)
+    /// Type role of the text (M3Font role).
+    Q_PROPERTY(int textRole READ textRole CONSTANT)
 
 public:
     using QObject::QObject;
@@ -42,7 +44,7 @@ public:
     double minHeight() const { return m3e_tooltip_metrics().minHeight; }
     double padding() const { return m3e_tooltip_metrics().padding; }
     double radius() const { return m3e_tooltip_metrics().radius; }
-    double fontSize() const { return m3e_tooltip_metrics().fontSize; }
+    int textRole() const { return int(m3e_tooltip_metrics().textRole); }
 
     /// Position in the window for an element (rectangle in the window), own size and window size.
     Q_INVOKABLE QPointF position(const QRectF &anchor, const QSizeF &size, const QSizeF &window) const

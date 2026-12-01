@@ -13,6 +13,8 @@
 #include <QScreen>
 #endif
 
+#include <QVariantMap>
+
 #include <cstdint>
 
 extern "C" {
@@ -25,6 +27,10 @@ bool m3e_theme_set_device_corner(double radius);
 double m3e_theme_nested_radius(double outer, double padding);
 double m3e_theme_state_layer_opacity(M3eState state);
 double m3e_theme_disabled_opacity();
+struct M3eShadow {
+    double offsetY, blur, opacity;
+};
+M3eShadow m3e_theme_shadow(uint32_t level);
 }
 
 class ThemeBridge : public QObject
@@ -70,6 +76,13 @@ public:
     Q_INVOKABLE double stateLayerOpacity(bool hovered, bool focused, bool pressed, bool dragged) const
     {
         return m3e_theme_state_layer_opacity({hovered, focused, pressed, dragged});
+    }
+
+    /// Shadow of an elevation level 0 … 5 (keys offsetY, blur, opacity; color: M3Color.shadow).
+    Q_INVOKABLE QVariantMap shadow(int level) const
+    {
+        const M3eShadow s = m3e_theme_shadow(uint32_t(qMax(0, level)));
+        return {{QStringLiteral("offsetY"), s.offsetY}, {QStringLiteral("blur"), s.blur}, {QStringLiteral("opacity"), s.opacity}};
     }
 
 signals:

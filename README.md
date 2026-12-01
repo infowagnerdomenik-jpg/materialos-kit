@@ -25,6 +25,9 @@ library/              the M3E library
                       light/dark, AMOLED – the only thing the user may change
     motion/           M3Motion, M3Spring: every movement is a spring of the app's motion scheme
                       (expressive or standard); follows the system's animation speed
+    overlay/          a window's layer for pop-ups (menus): window and pop-ups find each other through it
+    blur/             M3Blur: a softened view of what lies behind – only ever an option of an element
+    menu/             M3Menu, M3MenuGroup, M3MenuItem, M3MenuDivider: Google's expressive menu
     window/           standard window M3Window: title bar on top, main page below, in a shared frame
                       with round corners (square when it fills the screen)
     title_bar/        the app's own title bar M3TitleBar (replaces the system's): moving, window buttons
@@ -36,7 +39,7 @@ library/              the M3E library
     language/         80 languages: system language, writing direction, texts via qsTr("key")
     icons/            M3Icon: Material Symbols Rounded (8608 original SVGs, outlined + filled,
                       Apache 2.0) – only registered icons go into the program
-    typography/       M3Font: Google Sans Flex (SIL OFL 1.1)
+    typography/       M3Font: Google Sans Flex (SIL OFL 1.1) and Google's 15 type roles (+ emphasized)
 app/                  the catalog app
   CMakeLists.txt      builds the library into the app (m3e_use) – nothing else to set there
   config/             the app's configuration (TOML):
@@ -136,6 +139,46 @@ overshoots). Values: Google's motion tokens (Jetpack Compose, token version 41.1
   animator duration scale, KDE's animation speed – and turns motion off for "reduce motion" / "animations
   off" (desktop portal, GNOME, Windows, Android "remove animations"): then every motion jumps to its end.
   Changes apply at once.
+
+## Type roles and elevation
+
+- `M3Font.font(M3Font.BodyLarge)` gives Google's type role (15 roles, display large … label small: size, line
+  height, tracking, weight from Compose's type scale tokens); `M3Font.emphasized(…)` the emphasized style;
+  `M3Font.lineHeight(…)` the line height (use with `lineHeightMode: Text.FixedHeight`).
+- `M3Theme.shadow(level)` gives the shadow of Google's elevation levels 0 … 5 (0, 1, 3, 6, 8, 12 dp). The
+  shadow itself is still our approximation in one place, until the step "elevation and shadow".
+
+## Menu
+
+`M3Menu` is Google's expressive menu: groups of items in a pop-up at an anchor. Values: Compose's menu code
+and tokens (see `parts/menu/mod.rs`).
+
+```qml
+M3IconButton { id: more; icon: "more_vert"; text: qsTr("app.more"); onClicked: menu.toggle(more) }
+M3Menu {
+    id: menu
+    M3MenuGroup {
+        M3MenuItem { text: qsTr("app.copy"); icon: "content_copy"; trailingText: "Ctrl+C"; onClicked: … }
+    }
+    M3MenuGroup {
+        label: qsTr("app.sort")
+        M3MenuItem { text: qsTr("app.name"); selectable: true; selected: true }
+        M3MenuItem { text: qsTr("app.hidden"); supportingText: qsTr("app.hidden_hint"); checkable: true }
+    }
+}
+```
+
+- Groups get their corners by their place (alone 16; first/last round outside, 8 inside; 2 apart); items
+  likewise (12/4), selected items fill with the tertiary container and become round.
+- Items: icon in front, supporting text, text or icon behind; actions, check boxes (`checkable`) and radio
+  buttons (`selectable`, one per group). A click closes the menu (`keepOpen: true` keeps it open).
+- Opens below its anchor (`position`: `Below`, `Above`, `Start`, `End`; `offset`), flips when there is no
+  room, keeps 48 above/below and 8 aside from the window's edge; grows from the anchor (Google's springs).
+  Closes on a tap beside it, Escape and Back; arrow keys move between items. Too tall: it scrolls.
+- `style`: `Standard` or `Vibrant` (tertiary). Desktop: Google's measures for the mouse; Android: for touch.
+- **Blur** (`blur: true`) is an option, not Google's default: the groups become see-through and show the
+  background softened – the menu takes care of it. Transparency → blur → glass are different things; glass is
+  never used.
 
 ## Icon button
 

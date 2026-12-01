@@ -25,6 +25,9 @@ library/              die Bibliothek M3E
                       hell/dunkel, AMOLED – das Einzige, was der Nutzer ändern darf
     motion/           M3Motion, M3Spring: jede Bewegung ist eine Feder aus dem Bewegungsschema der App
                       (expressive oder standard); folgt der Animationsgeschwindigkeit des Systems
+    overlay/          Ebene eines Fensters für Pop-ups (Menüs): Fenster und Pop-ups finden sich darüber
+    blur/             M3Blur: weichgezeichnete Ansicht dessen, was dahinter liegt – nur Option eines Elements
+    menu/             M3Menu, M3MenuGroup, M3MenuItem, M3MenuDivider: Googles Expressive-Menü
     window/           Standardfenster M3Window: oben die Leiste, darunter die Hauptseite, in einem
                       gemeinsamen Rahmen mit runden Ecken (eckig, wenn es den Bildschirm füllt)
     title_bar/        eigene Fensterleiste M3TitleBar (ersetzt die des Systems): verschieben, Fensterknöpfe
@@ -36,7 +39,7 @@ library/              die Bibliothek M3E
     language/         80 Sprachen: Sprache des Systems, Schreibrichtung, Texte über qsTr("key")
     icons/            M3Icon: Material Symbols Rounded (8608 Original-SVGs, umrandet + gefüllt,
                       Apache 2.0) – ins Programm kommen nur angemeldete
-    typography/       M3Font: Google Sans Flex (SIL OFL 1.1)
+    typography/       M3Font: Google Sans Flex (SIL OFL 1.1) und Googles 15 Schrift-Rollen (+ betont)
 app/                  die Katalog-App
   CMakeLists.txt      baut die Bibliothek in die App ein (m3e_use) – sonst ist dort nichts einzustellen
   config/             die Einstellungen der App (TOML):
@@ -136,6 +139,46 @@ nie über). Werte: Googles Bewegungs-Tokens (Jetpack Compose, Token-Version 41.1
   Androids Animationsmaßstab, KDEs Animationsgeschwindigkeit – und schaltet Bewegung ab bei „Bewegung
   reduzieren“ / „Animationen aus“ (Desktop-Portal, GNOME, Windows, Android „Animationen entfernen“): Dann
   springt jede Bewegung sofort an ihr Ende. Änderungen gelten sofort.
+
+## Schrift-Rollen und Erhöhung
+
+- `M3Font.font(M3Font.BodyLarge)` liefert Googles Schrift-Rolle (15 Rollen, display large … label small:
+  Größe, Zeilenhöhe, Laufweite, Gewicht aus Compose-Tokens); `M3Font.emphasized(…)` den betonten Stil;
+  `M3Font.lineHeight(…)` die Zeilenhöhe (mit `lineHeightMode: Text.FixedHeight`).
+- `M3Theme.shadow(level)` liefert den Schatten zu Googles Erhöhungsstufen 0 … 5 (0, 1, 3, 6, 8, 12 dp). Der
+  Schatten selbst ist noch unsere Näherung an einer Stelle, bis zum Schritt „Erhöhung und Schatten“.
+
+## Menü
+
+`M3Menu` ist Googles Expressive-Menü: Gruppen von Einträgen in einem Pop-up an einem Anker. Werte: Menü-Code
+und Tokens aus Compose (siehe `parts/menu/mod.rs`).
+
+```qml
+M3IconButton { id: more; icon: "more_vert"; text: qsTr("app.more"); onClicked: menu.toggle(more) }
+M3Menu {
+    id: menu
+    M3MenuGroup {
+        M3MenuItem { text: qsTr("app.copy"); icon: "content_copy"; trailingText: "Ctrl+C"; onClicked: … }
+    }
+    M3MenuGroup {
+        label: qsTr("app.sort")
+        M3MenuItem { text: qsTr("app.name"); selectable: true; selected: true }
+        M3MenuItem { text: qsTr("app.hidden"); supportingText: qsTr("app.hidden_hint"); checkable: true }
+    }
+}
+```
+
+- Gruppen bekommen ihre Ecken nach ihrer Lage (allein 16; erste/letzte außen rund, innen 8; Abstand 2);
+  Einträge ebenso (12/4), ausgewählte füllen sich (tertiary container) und werden rund.
+- Einträge: Symbol vorne, Untertext, Text oder Symbol hinten; Aktionen, Kontrollkästchen (`checkable`) und
+  Optionsfelder (`selectable`, eines je Gruppe). Ein Klick schließt das Menü (`keepOpen: true` hält es offen).
+- Öffnet unter seinem Anker (`position`: `Below`, `Above`, `Start`, `End`; `offset`), weicht aus, wenn kein
+  Platz ist, hält oben/unten 48 und seitlich 8 Abstand zum Fensterrand; wächst aus dem Anker (Googles Federn).
+  Schließt bei Tipp daneben, Escape und Zurück; Pfeiltasten wechseln den Eintrag. Zu hoch: es scrollt.
+- `style`: `Standard` oder `Vibrant` (tertiary). Am PC Googles Maße für die Maus, auf Android für Touch.
+- **Blur** (`blur: true`) ist eine Option, nicht Googles Standard: Die Gruppen werden durchscheinend und
+  zeigen den Hintergrund weichgezeichnet – darum kümmert sich das Menü. Transparenz → Blur → Glas sind
+  verschiedene Dinge; Glas wird nie verwendet.
 
 ## Icon-Button
 

@@ -160,7 +160,36 @@ pub fn state_layer_opacity(state: State) -> f64 {
     }
 }
 
+// ── Elevation ──
+
+/// Google's six elevation levels in dp (`ElevationTokens`, token version 41.1.19).
+/// Source: https://m3.material.io/styles/elevation/tokens
+pub const ELEVATION: [f64; 6] = [0.0, 1.0, 3.0, 6.0, 8.0, 12.0];
+
+/// The shadow under an element, drawn in the color role `shadow`.
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Shadow {
+    pub offset_y: f64,
+    pub blur: f64,
+    pub opacity: f64,
+}
+
+/// Shadow of an elevation level (0 … 5). Our approximation of Google's shadow, in this one place until the
+/// step "Erhöhung und Schatten" (Notion, Grundlagen): offset down = elevation / 2, blur = elevation · 2,
+/// opacity 0.3 (none at level 0).
+pub fn shadow(level: u32) -> Shadow {
+    let e = ELEVATION[(level as usize).min(ELEVATION.len() - 1)];
+    Shadow { offset_y: e / 2.0, blur: e * 2.0, opacity: if e > 0.0 { 0.3 } else { 0.0 } }
+}
+
 // ── C interface ──
+
+#[unsafe(no_mangle)]
+pub extern "C" fn m3e_theme_shadow(level: u32) -> Shadow {
+    shadow(level)
+}
+
 
 #[unsafe(no_mangle)]
 pub extern "C" fn m3e_theme_corner_radius(corner: u32, width: f64, height: f64) -> f64 {
@@ -227,6 +256,14 @@ mod tests {
         assert_eq!(edge_radius(), 20.0);
         assert_eq!(nested_radius(48.0, 14.0), 34.0); // Google's example
         assert_eq!(nested_radius(8.0, 14.0), 0.0);
+    }
+
+    #[test]
+    fn elevation_levels() {
+        assert_eq!(ELEVATION[2], 3.0);
+        assert_eq!(shadow(0).opacity, 0.0);
+        assert_eq!(shadow(2), Shadow { offset_y: 1.5, blur: 6.0, opacity: 0.3 });
+        assert_eq!(shadow(99).blur, 24.0);
     }
 
     #[test]
