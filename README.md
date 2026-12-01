@@ -27,6 +27,7 @@ library/              the M3E library
                       (expressive or standard); follows the system's animation speed
     interaction/      M3Interaction: states, pointer/touch/keyboard, long press, accessibility, ripple,
                       haptic feedback – the building block every element uses for being operated
+    shape/            M3Corners: corners one by one – a style of the scale or own px, animated
     overlay/          a window's layer for pop-ups (menus): window and pop-ups find each other through it
     blur/             M3Blur: a softened view of what lies behind – only ever an option of an element
     menu/             M3Menu, M3MenuGroup, M3MenuItem, M3MenuDivider: Google's expressive menu
@@ -188,6 +189,15 @@ Elements are built from a few building blocks only (contracts: Notion, "Architek
 
 ```qml
 M3Interaction { name: qsTr("app.save"); onActivated: … }
+```
+
+- **`M3Corners`**: the corners of a shape, written as text – one value for all corners or four (top-left,
+  top-right, bottom-right, bottom-left); a value is a style of the corner scale (`large`, `full` …, follows
+  `config/theme/shape.toml`) or own px (`12`). Rust resolves it for the size (never more than half the
+  shorter side) and reports a wrong text in the log; a change moves on the spring the element names.
+
+```qml
+M3Corners { id: corners; shape: pressed ? "small" : "full"; width: w; height: h }
 ```
 
 ## Type roles and elevation

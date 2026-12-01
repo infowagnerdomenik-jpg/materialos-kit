@@ -27,6 +27,7 @@ library/              die Bibliothek M3E
                       (expressive oder standard); folgt der Animationsgeschwindigkeit des Systems
     interaction/      M3Interaction: Zustände, Zeiger/Touch/Tastatur, langes Drücken, Bedienungshilfen,
                       Ripple, Haptik – der Baustein, über den jedes Element bedient wird
+    shape/            M3Corners: Ecken einzeln – Stufe der Skala oder eigener px-Wert, animiert
     overlay/          Ebene eines Fensters für Pop-ups (Menüs): Fenster und Pop-ups finden sich darüber
     blur/             M3Blur: weichgezeichnete Ansicht dessen, was dahinter liegt – nur Option eines Elements
     menu/             M3Menu, M3MenuGroup, M3MenuItem, M3MenuDivider: Googles Expressive-Menü
@@ -189,6 +190,16 @@ Elemente werden nur aus wenigen Grundbausteinen gebaut (Verträge: Notion, „Ar
 
 ```qml
 M3Interaction { name: qsTr("app.save"); onActivated: … }
+```
+
+- **`M3Corners`**: die Ecken einer Form als Text – ein Wert für alle Ecken oder vier (oben links, oben rechts,
+  unten rechts, unten links); ein Wert ist eine Stufe der Eckenskala (`large`, `full` …, folgt
+  `config/theme/shape.toml`) oder ein eigener px-Wert (`12`). Rust löst ihn für die Größe auf (nie mehr als die
+  halbe kürzere Seite) und meldet einen falschen Text im Protokoll; ein Wechsel läuft mit der Feder, die das
+  Element nennt.
+
+```qml
+M3Corners { id: corners; shape: pressed ? "small" : "full"; width: w; height: h }
 ```
 
 ## Schrift-Rollen und Erhöhung
