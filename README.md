@@ -14,7 +14,7 @@ library/              the M3E library
   CMakeLists.txt      register parts (m3e_part) and build them into an app (m3e_use)
   config/             m3e-config: reads the app's configuration (TOML) and checks it against the schemas
     schemas/          what an app may set in config/ – keys, allowed values, defaults, docs (en + de)
-    example/          an example configuration with every key (also used by the library's tests)
+    example/          an example app configuration (config/ and icon/) with every key – also used by the tests
   native/             Rust crate m3e: Cargo.toml lists all parts as features (with their dependencies);
                       build.rs includes the mod.rs of every part
   parts/<name>/       one part, complete: mod.rs (Rust), Qt files (QML, bridge), part.cmake
@@ -36,12 +36,16 @@ library/              the M3E library
 app/                  the catalog app
   CMakeLists.txt      builds the library into the app (m3e_use) – nothing else to set there
   config/             the app's configuration (TOML):
-    app.toml          id, name, version
+    app.toml          id, name, version, icon
     parts.toml        the parts the app uses
     icons.toml        icons the app draws itself (optional)
     theme/shape.toml  corner radius scale and edge of the app (optional, defaults = Google)
     theme/color.toml  default colors and what the user may change (optional)
   languages/          the app's own texts, <tag>.txt with keys app.… (optional)
+  icon/               the app's icon (SVGs on the adaptive icon grid, see below)
+tools/
+  install-linux.sh    build and add the app to your start menu (no root; --remove)
+  build-android.sh    build the APK (arm64, Android 14+, debug key) → target/
   native/             Rust side of the app (the only static Rust library in the program)
   main.cpp, Main.qml  startup; window with title bar and main page
   TitleBar.qml        the app's title bar – this is where it is configured
@@ -99,6 +103,21 @@ Every color comes from Google's dynamic color system: one source color → 53 co
 - **The user** may change only the colors – source, own color, light/dark, AMOLED – and only what
   `config/theme/color.toml` allows (`allow_system`, `allow_custom`, `allow_amoled`, `presets`). The choice is
   stored in the app's data folder (`color.toml`, e.g. `~/.local/share/<app id>/` on Linux).
+
+## App icon
+
+In `config/app.toml` the app names its icon: SVGs on Android's adaptive icon grid (108 × 108, visible circle
+of radius 36 around the center) – `icon`, `icon_foreground`, `icon_background` (color) and `icon_monochrome`.
+`m3e-config` makes everything else from them:
+
+- **Desktop:** a round icon (the foreground on a real circle in the background color, cut to the visible
+  circle – no clipPath, which Plasma ignores). The window gets it in fixed sizes (under Wayland Qt hands it to
+  the compositor as images); `tools/install-linux.sh` installs it as `hicolor/scalable/apps/<id>.svg` next to
+  `<id>.desktop` – the desktop file is named after the app's id, as the app tells Qt, so KDE matches them.
+- **Android:** adaptive icon (foreground, background, monochrome layer for themed icons) as vector drawables,
+  and the icon on the start screen.
+
+Only simple SVGs are understood (`path`, `rect`, `circle` with fill and stroke); anything else is reported.
 
 ## How an app gets only what it needs
 

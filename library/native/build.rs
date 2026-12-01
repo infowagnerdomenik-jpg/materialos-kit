@@ -3,7 +3,7 @@
 //!   compiled only with the feature of the same name – so no part has to be listed in lib.rs by hand;
 //! * turns the app's configuration (`M3E_APP_CONFIG`, checked by m3e-config) into Rust constants:
 //!   `OUT_DIR/config/<name>.rs` for every configuration file (e.g. `config/theme/shape.rs`); without an app
-//!   (the library's own tests) the example configuration in library/config/example is used;
+//!   (the library's own tests) the example configuration in library/config/example/config is used;
 //! * runs the build steps of the parts that have one (only when the part is selected).
 
 use std::path::{Path, PathBuf};
@@ -33,7 +33,7 @@ fn write_config(library_dir: &Path) {
     println!("cargo:rerun-if-env-changed=M3E_APP_CONFIG");
     let config_dir = match env::var_os("M3E_APP_CONFIG") {
         Some(dir) if !dir.is_empty() => PathBuf::from(dir),
-        _ => library_dir.join("config/example"),
+        _ => library_dir.join("config/example/config"),
     };
     let config = m3e_config::load(&config_dir, library_dir).unwrap_or_else(|e| panic!("M3E: configuration has mistakes:\n{}", e.join("\n")));
     for input in &config.inputs {

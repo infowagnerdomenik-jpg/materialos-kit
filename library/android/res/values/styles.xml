@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Window of every MaterialOS app on Android: drawn edge to edge (the app draws under the transparent status
+<!-- A template (m3e-config fills "@M3E_SPLASH_ICON@": the app's icon on the start screen).
+     Window of every MaterialOS app on Android: drawn edge to edge (the app draws under the transparent status
      and navigation bars and keeps clear of them itself), background in the system's own colors until the app
      has drawn its first frame. -->
 <resources>
@@ -11,5 +12,6 @@
         <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
         <item name="android:windowSplashScreenBackground">@android:color/system_surface_light</item>
+        @M3E_SPLASH_ICON@
     </style>
 </resources>

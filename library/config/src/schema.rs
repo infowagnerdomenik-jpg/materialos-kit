@@ -7,7 +7,7 @@
 //! type = "string"            # string | integer | float | boolean | list | enum
 //! item = "string"            # for lists: type of the items
 //! values = ["a", "b"]        # for enums: the allowed values
-//! check = "version"          # extra check: app_id | version | part | icon | color
+//! check = "version"          # extra check: app_id | version | part | icon | color | svg
 //! min = 0                    # for numbers: smallest and largest allowed value
 //! max = 100
 //! required = true            # must be set (otherwise `default` applies, or the key stays unset)
@@ -24,6 +24,8 @@ use crate::toml::{Table, Value};
 pub trait Checks {
     fn is_part(&self, name: &str) -> bool;
     fn is_icon(&self, name: &str) -> bool;
+    /// Is `path` (relative to the app's folder) an SVG file?
+    fn is_svg(&self, path: &str) -> bool;
     /// All names, for suggestions when a name is misspelled.
     fn parts(&self) -> Vec<String>;
     fn icons(&self) -> Vec<String>;
@@ -66,6 +68,8 @@ pub enum Check {
     Icon,
     /// Opaque color `#RRGGBB`.
     Color,
+    /// An SVG file in the app's folder (path relative to it).
+    Svg,
 }
 
 /// A schema: the keys of one configuration file.
@@ -154,6 +158,7 @@ fn key(name: &str, def: &Table) -> Result<Key, String> {
         Some("part") => Some(Check::Part),
         Some("icon") => Some(Check::Icon),
         Some("color") => Some(Check::Color),
+        Some("svg") => Some(Check::Svg),
         Some(other) => return Err(format!("{name}.check: unknown check '{other}'")),
     };
     let required = match def.get("required") {
@@ -189,6 +194,9 @@ fn key(name: &str, def: &Table) -> Result<Key, String> {
                 true
             }
             fn is_icon(&self, _: &str) -> bool {
+                true
+            }
+            fn is_svg(&self, _: &str) -> bool {
                 true
             }
             fn parts(&self) -> Vec<String> {
@@ -284,6 +292,9 @@ fn check_text(check: Check, s: &str, checks: &dyn Checks) -> Result<(), String> 
             let valid = s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit());
             if valid { Ok(()) } else { Err(format!("'{s}' is not a color #RRGGBB (e.g. #0B57D0)")) }
         }
+        Check::Svg => {
+            if checks.is_svg(s) { Ok(()) } else { Err(format!("'{s}' is not an SVG file in the app's folder")) }
+        }
         Check::Part => {
             if checks.is_part(s) { Ok(()) } else { Err(format!("there is no part '{s}'{}", suggestion(s, &checks.parts()))) }
         }
@@ -332,6 +343,9 @@ mod tests {
         }
         fn is_icon(&self, name: &str) -> bool {
             name == "close"
+        }
+        fn is_svg(&self, path: &str) -> bool {
+            path == "icon/icon.svg"
         }
         fn parts(&self) -> Vec<String> {
             vec!["window".into(), "icons".into()]

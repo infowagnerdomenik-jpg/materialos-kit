@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
-<!-- Android package of every MaterialOS app. Qt fills the "%%INSERT_…%%" placeholders while building: package,
-     name and version come from config/app.toml, the API levels from library/CMakeLists.txt (Android 14+).
-     No permissions. -->
+<!-- Android package of every MaterialOS app – a template: m3e-config fills "@M3E_…@" from config/app.toml (the
+     icon), Qt the "%%INSERT_…%%" placeholders while building (package, name and version from config/app.toml,
+     API levels from library/CMakeLists.txt: Android 14+). No permissions. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.qtproject.example"
     android:installLocation="auto"
@@ -16,6 +16,7 @@
         android:name="org.qtproject.qt.android.bindings.QtApplication"
         android:hardwareAccelerated="true"
         android:label="-- %%INSERT_APP_NAME%% --"
+        @M3E_ICON_ATTRIBUTES@
         android:enableOnBackInvokedCallback="true"
         android:allowBackup="true">
         <activity

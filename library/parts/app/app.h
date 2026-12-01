@@ -4,7 +4,9 @@
 #pragma once
 
 #include <QCoreApplication>
+#include <QFile>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QObject>
 #include <QString>
 #include <QtQml/qqmlregistration.h>
@@ -38,6 +40,20 @@ inline void m3eStartApp()
     QCoreApplication::setApplicationVersion(m3eAppText(m3e_app_version));
     QGuiApplication::setDesktopFileName(m3eAppText(m3e_app_id));
 }
+
+/// The app's round icon for its windows (from config/app.toml, made by m3e-config), in fixed sizes: under
+/// Wayland Qt hands the icon to the compositor as images – an SVG without sizes arrives empty (seen in the Qt
+/// calculator). Called once the app exists (the startup function runs too early for image plugins).
+inline void m3eSetWindowIcon()
+{
+    const QString file = QStringLiteral(":/qt/qml/M3E/m3e-app-icon.svg");
+    if (!QFile::exists(file))
+        return;
+    QIcon icon;
+    for (const int size : {16, 22, 24, 32, 48, 64, 96, 128, 256, 512})
+        icon.addFile(file, QSize(size, size));
+    QGuiApplication::setWindowIcon(icon);
+}
 Q_COREAPP_STARTUP_FUNCTION(m3eStartApp)
 
 class AppBridge : public QObject
@@ -50,7 +66,11 @@ class AppBridge : public QObject
     Q_PROPERTY(QString version READ version CONSTANT)
 
 public:
-    using QObject::QObject;
+    explicit AppBridge(QObject *parent = nullptr)
+        : QObject(parent)
+    {
+        m3eSetWindowIcon();
+    }
 
     QString id() const { return m3eAppText(m3e_app_id); }
     QString name() const { return m3eAppText(m3e_app_name); }

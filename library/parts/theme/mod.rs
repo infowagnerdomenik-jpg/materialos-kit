@@ -5,6 +5,8 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
+// every key of the configuration file; a part uses the ones it needs
+#[allow(dead_code)]
 mod config {
     include!(concat!(env!("OUT_DIR"), "/config/theme/shape.rs"));
 }

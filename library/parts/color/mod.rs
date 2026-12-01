@@ -15,6 +15,8 @@ use material_color::dynamic_color::{DynamicScheme, Platform, Role, SpecVersion};
 use material_color::hct::Hct;
 use material_color::scheme::variant::SchemeTonalSpot;
 
+// every key of the configuration file; a part uses the ones it needs
+#[allow(dead_code)]
 mod config {
     include!(concat!(env!("OUT_DIR"), "/config/theme/color.rs"));
 }

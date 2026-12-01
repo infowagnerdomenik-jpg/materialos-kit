@@ -7,6 +7,7 @@
 //!
 //! Every mistake is reported with file and line or key, all at once.
 
+pub mod icon;
 pub mod schema;
 pub mod toml;
 
@@ -17,20 +18,25 @@ use std::path::{Path, PathBuf};
 use schema::{Checks, Kind, Schema};
 use toml::{Table, Value};
 
-/// What the library offers: its parts and its icons.
+/// What the library offers (its parts and icons) and where the app is (for its own files).
 pub struct Library {
     parts: Vec<String>,
     icons_dir: PathBuf,
+    app_dir: PathBuf,
 }
 
 impl Library {
     /// The parts are the features of library/native/Cargo.toml, the icons the SVGs of the part "icons".
-    pub fn read(library_dir: &Path) -> Result<Library, Vec<String>> {
+    pub fn read(library_dir: &Path, app_dir: &Path) -> Result<Library, Vec<String>> {
         let path = library_dir.join("native/Cargo.toml");
         let table = read_toml(&path, &path)?;
         match table.get("features") {
             Some(Value::Table(features)) => {
-                Ok(Library { parts: features.keys().cloned().collect(), icons_dir: library_dir.join("parts/icons/svg") })
+                Ok(Library {
+                    parts: features.keys().cloned().collect(),
+                    icons_dir: library_dir.join("parts/icons/svg"),
+                    app_dir: app_dir.to_path_buf(),
+                })
             }
             _ => Err(vec![format!("{}: [features] is missing", path.display())]),
         }
@@ -44,6 +50,10 @@ impl Checks for Library {
 
     fn is_icon(&self, name: &str) -> bool {
         self.icons_dir.join(format!("ms-{}-symbolic.svg", name.replace('_', "-"))).is_file()
+    }
+
+    fn is_svg(&self, path: &str) -> bool {
+        path.ends_with(".svg") && self.app_dir.join(path).is_file()
     }
 
     fn parts(&self) -> Vec<String> {
@@ -62,6 +72,12 @@ impl Checks for Library {
     }
 }
 
+/// A file the build needs, generated from the configuration (path relative to the output directory).
+pub struct Generated {
+    pub path: PathBuf,
+    pub contents: String,
+}
+
 /// One checked configuration file: its schema and its values (defaults filled in).
 pub struct File {
     pub schema: Schema,
@@ -77,7 +93,9 @@ pub struct Config {
 
 /// Reads and checks the configuration in `config_dir` against the schemas of the library.
 pub fn load(config_dir: &Path, library_dir: &Path) -> Result<Config, Vec<String>> {
-    let library = Library::read(library_dir)?;
+    // the app's folder: the configuration lives in <app>/config
+    let app_dir = config_dir.parent().unwrap_or(config_dir);
+    let library = Library::read(library_dir, app_dir)?;
     let schema_dir = library_dir.join("config/schemas");
     // in messages: config/<file>.toml, as seen from the app
     let shown = PathBuf::from(config_dir.file_name().unwrap_or_default());
@@ -153,7 +171,74 @@ impl Config {
         out += &format!("set(M3E_CONFIG_APP_VERSION_CODE {})\n", version_code(self.text("app", "version")));
         out += &format!("set(M3E_CONFIG_PARTS {})\n", quote(&self.list("parts", "parts").join(";")));
         out += &format!("set(M3E_CONFIG_ICONS {})\n", quote(&self.list("icons", "icons").join(";")));
+        let has_icon = !self.text("app", "icon").is_empty() || !self.text("app", "icon_foreground").is_empty();
+        out += &format!("set(M3E_CONFIG_APP_HAS_ICON {})\n", if has_icon { "ON" } else { "OFF" });
         out
+    }
+
+    /// Files for the platforms, made from the configuration: the round desktop icon (`icon/desktop.svg`) and
+    /// the Android package's manifest, styles and icon resources (`android/…`, from library/android).
+    pub fn platform_files(&self, app_dir: &Path, library_dir: &Path) -> Result<Vec<Generated>, Vec<String>> {
+        let mut out = Vec::new();
+        let read_svg = |key: &str| -> Result<Option<icon::Icon>, String> {
+            let file = self.text("app", key);
+            if file.is_empty() {
+                return Ok(None);
+            }
+            let text = fs::read_to_string(app_dir.join(file)).map_err(|e| format!("config/app.toml: {key}: {file}: {e}"))?;
+            icon::parse(&text).map(Some).map_err(|e| format!("config/app.toml: {key}: {file}: {e}"))
+        };
+        let (full, foreground, monochrome) = match (read_svg("icon"), read_svg("icon_foreground"), read_svg("icon_monochrome")) {
+            (Ok(a), Ok(b), Ok(c)) => (a, b, c),
+            (a, b, c) => return Err([a.err(), b.err(), c.err()].into_iter().flatten().collect()),
+        };
+        let background = self.text("app", "icon_background");
+        let has_background = !background.is_empty();
+
+        // desktop: round icon (foreground on a circle in the background color), else the full icon cut to the circle
+        let desktop = match (&foreground, has_background, &full) {
+            (Some(fg), true, _) => Some(icon::round(fg, background)),
+            (_, _, Some(full)) => Some(icon::round(full, "none")),
+            _ => None,
+        };
+        if let Some(svg) = desktop {
+            out.push(Generated { path: "icon/desktop.svg".into(), contents: svg });
+        }
+
+        // Android: adaptive icon (foreground on the background color, monochrome layer), start screen icon
+        let template = |name: &str| fs::read_to_string(library_dir.join("android").join(name)).map_err(|e| vec![format!("library/android/{name}: {e}")]);
+        let adaptive_foreground = foreground.as_ref().or(full.as_ref());
+        let mut icon_attributes = String::new();
+        let mut splash = String::new();
+        if let Some(fg) = adaptive_foreground {
+            out.push(Generated { path: "android/res/drawable/m3e_icon_foreground.xml".into(), contents: icon::vector_drawable(fg, 108) });
+            let background_color = if has_background { background } else { "#FFFFFF" };
+            out.push(Generated {
+                path: "android/res/values/m3e_icon.xml".into(),
+                contents: format!(
+                    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated by m3e-config from config/app.toml – do not edit. -->\n<resources>\n    <color name=\"m3e_icon_background\">{background_color}</color>\n</resources>\n"
+                ),
+            });
+            let mono = match &monochrome {
+                Some(m) => {
+                    out.push(Generated { path: "android/res/drawable/m3e_icon_monochrome.xml".into(), contents: icon::vector_drawable(m, 108) });
+                    "\n    <monochrome android:drawable=\"@drawable/m3e_icon_monochrome\" />"
+                }
+                None => "",
+            };
+            let adaptive = format!(
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated by m3e-config from config/app.toml – do not edit. -->\n<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <background android:drawable=\"@color/m3e_icon_background\" />\n    <foreground android:drawable=\"@drawable/m3e_icon_foreground\" />{mono}\n</adaptive-icon>\n"
+            );
+            out.push(Generated { path: "android/res/mipmap-anydpi-v26/ic_launcher.xml".into(), contents: adaptive.clone() });
+            out.push(Generated { path: "android/res/mipmap-anydpi-v26/ic_launcher_round.xml".into(), contents: adaptive });
+            icon_attributes = "android:icon=\"@mipmap/ic_launcher\"\n        android:roundIcon=\"@mipmap/ic_launcher_round\"".into();
+            splash = "<item name=\"android:windowSplashScreenAnimatedIcon\">@drawable/m3e_icon_foreground</item>\n        <item name=\"android:windowSplashScreenIconBackgroundColor\">@color/m3e_icon_background</item>".into();
+        }
+        out.push(Generated { path: "android/AndroidManifest.xml".into(), contents: template("AndroidManifest.xml")?.replace("@M3E_ICON_ATTRIBUTES@", &icon_attributes) });
+        for styles in ["res/values/styles.xml", "res/values-night/styles.xml"] {
+            out.push(Generated { path: format!("android/{styles}").into(), contents: template(styles)?.replace("@M3E_SPLASH_ICON@", &splash) });
+        }
+        Ok(out)
     }
 
     /// Rust: one constant per key of the file `name` (`extra_small` → `EXTRA_SMALL`), documented with the
@@ -253,9 +338,24 @@ mod tests {
 
     #[test]
     fn example_matches_schemas() {
-        let config = load(&library_dir().join("config/example"), &library_dir()).unwrap_or_else(|e| panic!("{}", e.join("\n")));
+        let config = load(&library_dir().join("config/example/config"), &library_dir()).unwrap_or_else(|e| panic!("{}", e.join("\n")));
         assert!(config.files.contains_key("theme/shape"));
         assert!(config.cmake().contains("set(M3E_CONFIG_APP_ID \"org.example.Example\")"));
+    }
+
+    #[test]
+    fn platform_files_from_example() {
+        let app = library_dir().join("config/example");
+        let config = load(&app.join("config"), &library_dir()).unwrap();
+        let files = config.platform_files(&app, &library_dir()).unwrap();
+        let get = |p: &str| files.iter().find(|f| f.path == Path::new(p)).map(|f| f.contents.clone()).unwrap_or_else(|| panic!("{p} missing"));
+        assert!(get("icon/desktop.svg").contains("<circle cx=\"54\" cy=\"54\" r=\"36\" fill=\"#255A5A\"/>"));
+        assert!(get("android/AndroidManifest.xml").contains("android:icon=\"@mipmap/ic_launcher\""));
+        assert!(!get("android/AndroidManifest.xml").contains("@M3E_ICON_ATTRIBUTES@"));
+        assert!(!get("android/res/values/styles.xml").contains("@M3E_SPLASH_ICON@"));
+        assert!(get("android/res/values-night/styles.xml").contains("@drawable/m3e_icon_foreground"));
+        assert!(get("android/res/mipmap-anydpi-v26/ic_launcher.xml").contains("m3e_icon_monochrome"));
+        assert!(get("android/res/drawable/m3e_icon_foreground.xml").contains("android:fillColor=\"#9BD0CF\""));
     }
 
     #[test]
@@ -266,7 +366,7 @@ mod tests {
 
     #[test]
     fn rust_constants() {
-        let config = load(&library_dir().join("config/example"), &library_dir()).unwrap();
+        let config = load(&library_dir().join("config/example/config"), &library_dir()).unwrap();
         let code = config.rust("theme/shape");
         assert!(code.contains("pub const AUTOMATIC: bool = true;"));
         assert!(code.contains("pub const EDGE: &str = \"large_increased\";"));

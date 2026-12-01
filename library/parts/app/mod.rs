@@ -1,6 +1,8 @@
 //! App: who the app is – id, name and version from `config/app.toml` (checked by m3e-config, turned into
 //! constants by the library's build script). Every app has this part; m3e_use adds it by itself.
 
+// every key of the configuration file; a part uses the ones it needs
+#[allow(dead_code)]
 mod config {
     include!(concat!(env!("OUT_DIR"), "/config/app.rs"));
 }

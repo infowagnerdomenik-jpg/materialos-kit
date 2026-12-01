@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark variant of res/values/styles.xml. -->
+<!-- Dark variant of res/values/styles.xml (a template as well). -->
 <resources>
     <style name="M3Theme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@android:color/system_surface_dark</item>
@@ -9,5 +9,6 @@
         <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
         <item name="android:windowSplashScreenBackground">@android:color/system_surface_dark</item>
+        @M3E_SPLASH_ICON@
     </style>
 </resources>

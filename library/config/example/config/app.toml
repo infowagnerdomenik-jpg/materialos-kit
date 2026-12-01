@@ -4,3 +4,9 @@
 id = "org.example.Example"
 name = "Example"
 version = "1.0.0"
+
+# optional: the app's icon (adaptive icon grid 108 × 108)
+icon = "icon/icon.svg"
+icon_foreground = "icon/icon-foreground.svg"
+icon_background = "#255A5A"
+icon_monochrome = "icon/icon-monochrome.svg"

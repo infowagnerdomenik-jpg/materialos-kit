@@ -3,3 +3,8 @@
 id = "de.materialos.kit.Catalog"
 name = "Catalog"
 version = "0.1.0"
+
+icon = "icon/icon.svg"
+icon_foreground = "icon/icon-foreground.svg"
+icon_background = "#255A5A"
+icon_monochrome = "icon/icon-monochrome.svg"

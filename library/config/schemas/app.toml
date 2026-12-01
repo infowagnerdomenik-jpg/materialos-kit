@@ -19,3 +19,27 @@ check = "version"
 required = true
 doc.en = "Version of the app: major.minor.patch, e.g. 1.0.0."
 doc.de = "Version der App: Haupt.Neben.Fehler, z. B. 1.0.0."
+
+[icon]
+type = "string"
+check = "svg"
+doc.en = "The app's icon: an SVG in the app's folder (e.g. icon/icon.svg) on the adaptive icon grid of 108 × 108 (visible circle of radius 36 around the center). Used for the window and, if no foreground is given, for Android."
+doc.de = "Das Icon der App: ein SVG im Ordner der App (z. B. icon/icon.svg) im Raster adaptiver Icons, 108 × 108 (sichtbarer Kreis mit Radius 36 um die Mitte). Gilt für das Fenster und, ohne eigenen Vordergrund, für Android."
+
+[icon_foreground]
+type = "string"
+check = "svg"
+doc.en = "Android adaptive icon: the foreground (SVG, 108 × 108, transparent background). Drawn on `icon_background`; also shown on the start screen."
+doc.de = "Adaptives Android-Icon: der Vordergrund (SVG, 108 × 108, durchsichtiger Hintergrund). Wird auf `icon_background` gezeichnet; erscheint auch auf dem Startbildschirm."
+
+[icon_background]
+type = "string"
+check = "color"
+doc.en = "Android adaptive icon: the background color (#RRGGBB)."
+doc.de = "Adaptives Android-Icon: die Hintergrundfarbe (#RRGGBB)."
+
+[icon_monochrome]
+type = "string"
+check = "svg"
+doc.en = "Android adaptive icon: the single-color version for themed icons (SVG, 108 × 108, white on transparent)."
+doc.de = "Adaptives Android-Icon: die einfarbige Fassung für eingefärbte Icons (SVG, 108 × 108, weiß auf durchsichtig)."

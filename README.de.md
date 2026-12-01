@@ -14,7 +14,7 @@ library/              die Bibliothek M3E
   CMakeLists.txt      Teile anmelden (m3e_part) und in eine App einbauen (m3e_use)
   config/             m3e-config: liest die Einstellungen der App (TOML) und prüft sie gegen die Schemas
     schemas/          was eine App in config/ einstellen darf – Schlüssel, erlaubte Werte, Standards, Doku (en + de)
-    example/          eine Beispiel-Konfiguration mit jedem Schlüssel (nutzen auch die Tests der Bibliothek)
+    example/          eine Beispiel-App-Konfiguration (config/ und icon/) mit jedem Schlüssel – nutzen auch die Tests
   native/             Rust-Kiste m3e: Cargo.toml listet alle Teile als Features (samt Abhängigkeiten);
                       build.rs bindet die mod.rs jedes Teils ein
   parts/<name>/       ein Teil komplett: mod.rs (Rust), Qt-Dateien (QML, Brücke), part.cmake
@@ -36,12 +36,16 @@ library/              die Bibliothek M3E
 app/                  die Katalog-App
   CMakeLists.txt      baut die Bibliothek in die App ein (m3e_use) – sonst ist dort nichts einzustellen
   config/             die Einstellungen der App (TOML):
-    app.toml          Kennung, Name, Version
+    app.toml          Kennung, Name, Version, Icon
     parts.toml        die Teile, die die App nutzt
     icons.toml        Symbole, die die App selbst zeichnet (optional)
     theme/shape.toml  Eckenskala und Rand der App (optional, Standard = Google)
     theme/color.toml  Standardfarben und was der Nutzer ändern darf (optional)
   languages/          eigene Texte der App, <tag>.txt mit Schlüsseln app.… (optional)
+  icon/               das Icon der App (SVGs im Raster adaptiver Icons, siehe unten)
+tools/
+  install-linux.sh    App bauen und ins eigene Startmenü eintragen (ohne root; --remove)
+  build-android.sh    APK bauen (arm64, Android 14+, Debug-Schlüssel) → target/
   native/             Rust-Teil der App (die einzige statische Rust-Bibliothek im Programm)
   main.cpp, Main.qml  Start; Fenster mit Leiste und Hauptseite
   TitleBar.qml        die Leiste der App – hier wird sie eingestellt
@@ -99,6 +103,22 @@ nimmt für Tonal Spot 2025), auf jedem System gleich. Teile nutzen nur Rollen, n
 - **Der Nutzer** darf nur die Farben ändern – Quelle, eigene Farbe, hell/dunkel, AMOLED – und nur, was
   `config/theme/color.toml` erlaubt (`allow_system`, `allow_custom`, `allow_amoled`, `presets`). Die Wahl wird
   im Datenordner der App gespeichert (`color.toml`, unter Linux z. B. `~/.local/share/<app id>/`).
+
+## App-Icon
+
+In `config/app.toml` nennt die App ihr Icon: SVGs im Raster adaptiver Android-Icons (108 × 108, sichtbarer Kreis
+mit Radius 36 um die Mitte) – `icon`, `icon_foreground`, `icon_background` (Farbe) und `icon_monochrome`.
+Alles Weitere macht `m3e-config` daraus:
+
+- **Desktop:** ein rundes Icon (der Vordergrund auf einem echten Kreis in der Hintergrundfarbe, auf den sichtbaren
+  Kreis zugeschnitten – ohne clipPath, den Plasma nicht beachtet). Das Fenster bekommt es in festen Größen
+  (unter Wayland gibt Qt es als Bilder an den Compositor); `tools/install-linux.sh` legt es als
+  `hicolor/scalable/apps/<id>.svg` neben `<id>.desktop` – die Desktop-Datei heißt wie die Kennung der App, wie die
+  App es Qt mitteilt, damit KDE beides zusammenbringt.
+- **Android:** adaptives Icon (Vordergrund, Hintergrund, einfarbige Ebene für eingefärbte Icons) als
+  Vektorgrafiken, dazu das Icon auf dem Startbildschirm.
+
+Nur einfache SVGs werden verstanden (`path`, `rect`, `circle` mit Füllung und Kontur); alles andere wird gemeldet.
 
 ## Wie eine App nur das bekommt, was sie braucht
 
