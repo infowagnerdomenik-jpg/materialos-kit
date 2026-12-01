@@ -19,7 +19,7 @@
         android:enableOnBackInvokedCallback="true"
         android:allowBackup="true">
         <activity
-            android:name="org.qtproject.qt.android.bindings.QtActivity"
+            android:name="de.materialos.m3e.M3Activity"
             android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density"
             android:label="-- %%INSERT_APP_NAME%% --"
             android:theme="@style/M3Theme"
