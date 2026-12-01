@@ -25,6 +25,8 @@ library/              die Bibliothek M3E
                       hell/dunkel, AMOLED – das Einzige, was der Nutzer ändern darf
     motion/           M3Motion, M3Spring: jede Bewegung ist eine Feder aus dem Bewegungsschema der App
                       (expressive oder standard); folgt der Animationsgeschwindigkeit des Systems
+    interaction/      M3Interaction: Zustände, Zeiger/Touch/Tastatur, langes Drücken, Bedienungshilfen,
+                      Ripple, Haptik – der Baustein, über den jedes Element bedient wird
     overlay/          Ebene eines Fensters für Pop-ups (Menüs): Fenster und Pop-ups finden sich darüber
     blur/             M3Blur: weichgezeichnete Ansicht dessen, was dahinter liegt – nur Option eines Elements
     menu/             M3Menu, M3MenuGroup, M3MenuItem, M3MenuDivider: Googles Expressive-Menü
@@ -171,6 +173,23 @@ Knöpfe, die nicht ins Fenster passen, wandern in sein Menü (die letzten zuerst
 Fensterknöpfe bleiben außen auf ihrer Seite, die Knöpfe der App rücken nach innen. 4 px vom Rand (Google), was
 mit dem Rand der App (20) die optische Rundung der 32-px-Knöpfe ergibt. Der Build prüft Symbol, Textschlüssel in
 allen 80 Sprachen, doppelt belegte Plätze und die Höchstzahlen.
+
+## Grundbausteine
+
+Elemente werden nur aus wenigen Grundbausteinen gebaut (Verträge: Notion, „Architektur & Technik“ →
+„Grundbausteine“). Bisher fertig:
+
+- **`M3Interaction`** füllt ein Element und übernimmt Zeiger, Touch, Tastatur (Leertaste, Enter), langes
+  Drücken und Bedienungshilfen (Rolle, Name, Beschreibung, angehakt). Es liefert dem Element `hovered`,
+  `pressed`, `focusVisible`, die Deckkraft der Zustandsebene (`stateLayer`) und die zu zeichnenden Ripples
+  (`ripples`) sowie die Signale `activated` und `longPressed`. Rust entscheidet: den stärksten Zustand in
+  Googles Reihenfolge, Fokus nur sichtbar, wenn er von der Tastatur kam, den Ripple (Googles Zeiten: 75 ms
+  ein, 225 ms Wachsen, 150 ms aus), Haptik auf Android (Umschalter an/aus, langes Drücken, Auswahl,
+  Bestätigen, Fehler).
+
+```qml
+M3Interaction { name: qsTr("app.save"); onActivated: … }
+```
 
 ## Schrift-Rollen und Erhöhung
 

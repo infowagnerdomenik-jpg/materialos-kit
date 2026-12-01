@@ -25,6 +25,8 @@ library/              the M3E library
                       light/dark, AMOLED – the only thing the user may change
     motion/           M3Motion, M3Spring: every movement is a spring of the app's motion scheme
                       (expressive or standard); follows the system's animation speed
+    interaction/      M3Interaction: states, pointer/touch/keyboard, long press, accessibility, ripple,
+                      haptic feedback – the building block every element uses for being operated
     overlay/          a window's layer for pop-ups (menus): window and pop-ups find each other through it
     blur/             M3Blur: a softened view of what lies behind – only ever an option of an element
     menu/             M3Menu, M3MenuGroup, M3MenuItem, M3MenuDivider: Google's expressive menu
@@ -171,6 +173,22 @@ that do not fit into the window, go into its menu (the last ones first). Start: 
 stay outermost on their side; the app's buttons follow inwards. 4 px from the edge (Google), which with the
 edge of the app (20) gives the optical roundness of the 32 px buttons. The build checks icon, text key in all
 80 languages, places used twice and the limits.
+
+## Building blocks
+
+Elements are built from a few building blocks only (contracts: Notion, "Architektur & Technik" →
+"Grundbausteine"). Done so far:
+
+- **`M3Interaction`** fills an element and handles pointer, touch, keyboard (Space, Enter), long press and
+  accessibility (role, name, description, checked). It gives the element `hovered`, `pressed`,
+  `focusVisible`, the state layer's opacity (`stateLayer`) and the ripples to draw (`ripples`), and the
+  signals `activated` and `longPressed`. Rust decides: the strongest state in Google's order, the focus is
+  shown only when it came from the keyboard, the ripple (Google's timing: 75 ms in, 225 ms growth, 150 ms
+  out), haptic feedback on Android (toggles on/off, long press, choosing, confirm, reject).
+
+```qml
+M3Interaction { name: qsTr("app.save"); onActivated: … }
+```
 
 ## Type roles and elevation
 
