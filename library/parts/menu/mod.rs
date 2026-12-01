@@ -169,7 +169,9 @@ fn index(role: Role) -> i32 {
 
 pub fn group_colors(style: Style, blur: bool) -> GroupColors {
     let container = match style {
-        Style::Standard => Role::SurfaceContainerLow,
+        // our decision (user, 2026-12-01): Google's surface container low hardly stands out from the
+        // background in dark schemes – the menu is the highest surface container
+        Style::Standard => Role::SurfaceContainerHighest,
         Style::Vibrant => Role::TertiaryContainer,
     };
     let label = match style {
@@ -428,7 +430,7 @@ mod tests {
     #[test]
     fn colors_by_style_and_state() {
         let g = group_colors(Style::Standard, false);
-        assert_eq!((ROLES[g.container_role as usize], g.container_opacity), (Role::SurfaceContainerLow, 1.0));
+        assert_eq!((ROLES[g.container_role as usize], g.container_opacity), (Role::SurfaceContainerHighest, 1.0));
         assert_eq!(group_colors(Style::Standard, true).container_opacity, BLUR_CONTAINER_OPACITY);
         assert_eq!(ROLES[group_colors(Style::Vibrant, false).container_role as usize], Role::TertiaryContainer);
         let i = item_colors(Style::Standard, false, true);
