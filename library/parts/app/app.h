@@ -32,7 +32,9 @@ inline void m3eStartApp()
     if (started)
         return;
     started = true;
-    QCoreApplication::setApplicationName(m3eAppText(m3e_app_name));
+    // technical name = id (folders such as the data folder are named after it), shown name = name
+    QCoreApplication::setApplicationName(m3eAppText(m3e_app_id));
+    QGuiApplication::setApplicationDisplayName(m3eAppText(m3e_app_name));
     QCoreApplication::setApplicationVersion(m3eAppText(m3e_app_version));
     QGuiApplication::setDesktopFileName(m3eAppText(m3e_app_id));
 }

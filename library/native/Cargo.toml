@@ -14,12 +14,23 @@ publish = false
 [build-dependencies.m3e-config]
 path = "../config"
 
+# used by parts only (switched on by their features): Google's color system and, for reading the user's
+# settings, our TOML reader
+[dependencies.material-color]
+path = "../material-color"
+optional = true
+
+[dependencies.m3e-config]
+path = "../config"
+optional = true
+
 [features]
 app = []
+color = ["dep:material-color", "dep:m3e-config"]
 icons = []
 language = []
 theme = []
-title_bar = ["icons", "language", "theme", "tooltip"]
-tooltip = ["typography"]
+title_bar = ["color", "icons", "language", "theme", "tooltip"]
+tooltip = ["color", "typography"]
 typography = []
-window = ["app", "theme", "title_bar"]
+window = ["app", "color", "theme", "title_bar"]

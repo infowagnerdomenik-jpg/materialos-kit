@@ -9,6 +9,8 @@ Nur Rust und Qt: C++ nur, wo Qt es unbedingt verlangt, und dann so wenig wie mö
 
 ```
 library/              die Bibliothek M3E
+  material-color/     Googles Farbsystem in Rust (HCT, Paletten, dynamische Farbe) – auf Basis von
+                      material-colors 0.5.0 (MIT/Apache), auf das Nötige verschlankt, ohne fremde Pakete
   CMakeLists.txt      Teile anmelden (m3e_part) und in eine App einbauen (m3e_use)
   config/             m3e-config: liest die Einstellungen der App (TOML) und prüft sie gegen die Schemas
     schemas/          was eine App in config/ einstellen darf – Schlüssel, erlaubte Werte, Standards, Doku (en + de)
@@ -19,6 +21,8 @@ library/              die Bibliothek M3E
     app/              wer die App ist: Kennung, Name, Version (aus config/app.toml) – jede App hat ihn
     theme/            M3Theme: die System-Tokens, aus denen jeder Teil seine Werte nimmt – Eckenskala,
                       Rand der App, Zustandsebenen (Material 3 „sys“-Tokens)
+    color/            M3Color: die 53 Farbrollen von Material 3 (Tonal Spot), System- oder eigene Farbe,
+                      hell/dunkel, AMOLED – das Einzige, was der Nutzer ändern darf
     window/           Standardfenster M3Window: oben die Leiste, darunter die Hauptseite, in einem
                       gemeinsamen Rahmen mit runden Ecken (eckig, wenn es den Bildschirm füllt)
     title_bar/        eigene Fensterleiste M3TitleBar (ersetzt die des Systems): verschieben, Fensterknöpfe
@@ -36,6 +40,7 @@ app/                  die Katalog-App
     parts.toml        die Teile, die die App nutzt
     icons.toml        Symbole, die die App selbst zeichnet (optional)
     theme/shape.toml  Eckenskala und Rand der App (optional, Standard = Google)
+    theme/color.toml  Standardfarben und was der Nutzer ändern darf (optional)
   languages/          eigene Texte der App, <tag>.txt mit Schlüsseln app.… (optional)
   native/             Rust-Teil der App (die einzige statische Rust-Bibliothek im Programm)
   main.cpp, Main.qml  Start; Fenster mit Leiste und Hauptseite
@@ -79,6 +84,21 @@ nie eigene Werte; sie fragen das Thema (`M3Theme` in QML, `theme` in Rust).
 
 Beispiel: `edge = "extra_extra_large"` macht die Fensterecken 48 px groß; `medium = 14` ändert jedes Element,
 das die Stufe `medium` nutzt.
+
+## Farben
+
+Jede Farbe kommt aus Googles dynamischem Farbsystem: eine Quellfarbe → 53 Farbrollen (`M3Color.surface`,
+`M3Color.onSurfaceVariant`, `M3Color.primaryContainer`, …), Stil **Tonal Spot**, neueste Spezifikation (Google
+nimmt für Tonal Spot 2025), auf jedem System gleich. Teile nutzen nur Rollen, nie feste Farben.
+
+- **Quelle:** die Akzentfarbe des Systems (Linux: Desktop-Portal, KDE und GNOME; Windows: Systemakzent;
+  Android folgt) oder die eigene Farbe der App. Graue Akzente werden zu Google-Blau, wie bei Android.
+- **Hell/dunkel:** automatisch (folgt dem System), hell oder dunkel. **AMOLED** (Ergänzung von MaterialOS):
+  reiner schwarzer Hintergrund im Dunkelmodus.
+- Änderungen des Systems (Dunkelmodus, Akzentfarbe) gelten sofort, ohne Neustart.
+- **Der Nutzer** darf nur die Farben ändern – Quelle, eigene Farbe, hell/dunkel, AMOLED – und nur, was
+  `config/theme/color.toml` erlaubt (`allow_system`, `allow_custom`, `allow_amoled`, `presets`). Die Wahl wird
+  im Datenordner der App gespeichert (`color.toml`, unter Linux z. B. `~/.local/share/<app id>/`).
 
 ## Wie eine App nur das bekommt, was sie braucht
 

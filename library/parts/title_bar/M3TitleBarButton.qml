@@ -23,11 +23,14 @@ Item {
     Accessible.name: button.text
     Accessible.onPressAction: button.activated()
 
+    /// Color of the icon and its state layer: Google's standard icon button uses "on surface variant".
+    readonly property color contentColor: M3Color.onSurfaceVariant
+
     // state layer: a circle in the content's color (Google), opacity of the strongest state
     Rectangle {
         anchors.fill: parent
         radius: M3Theme.cornerRadius(M3Theme.Full, width, height)
-        color: M3TitleBarBridge.contentColor
+        color: button.contentColor
         opacity: M3Theme.stateLayerOpacity(hover.hovered, button.activeFocus, tap.pressed, false)
     }
 
@@ -36,7 +39,7 @@ Item {
         name: button.icon
         filled: button.filled
         size: M3TitleBarBridge.iconSize
-        color: M3TitleBarBridge.contentColor
+        color: button.contentColor
     }
 
     HoverHandler {

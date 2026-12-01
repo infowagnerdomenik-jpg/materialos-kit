@@ -39,9 +39,10 @@ Window {
             maskSpreadAtMin: 1
         }
 
+        // background of title bar and main page: Google's "surface"
         Rectangle {
             anchors.fill: parent
-            color: M3WindowBridge.backgroundColor
+            color: M3Color.surface
         }
 
         Loader {

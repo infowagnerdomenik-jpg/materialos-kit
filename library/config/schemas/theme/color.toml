@@ -1,0 +1,57 @@
+# Schema of app/config/theme/color.toml: the app's colors (Material 3 dynamic color, style Tonal Spot).
+# Source: https://m3.material.io/styles/color/system/how-the-system-works – every color role is computed
+# from one source color. Colors are the only thing the user may change (on the design page); this file
+# sets the defaults and what the user is allowed to change.
+
+[source]
+type = "enum"
+values = ["system", "manual"]
+default = "system"
+doc.en = "Where the source color comes from by default: \"system\" – the system's accent color (Android: the system's own colors; Linux: the accent color of the desktop; Windows: the accent color), falling back to `seed` where the system has none; \"manual\" – `seed`."
+doc.de = "Woher die Quellfarbe standardmäßig kommt: „system“ – die Akzentfarbe des Systems (Android: die Farben des Systems; Linux: die Akzentfarbe des Desktops; Windows: die Akzentfarbe), mit `seed` als Ersatz, wo das System keine hat; „manual“ – `seed`."
+
+[seed]
+type = "string"
+check = "color"
+default = "#0B57D0"
+doc.en = "The app's own source color (#RRGGBB). Used when the source is \"manual\" or the system has no color."
+doc.de = "Die eigene Quellfarbe der App (#RRGGBB). Gilt, wenn die Quelle „manual“ ist oder das System keine Farbe hat."
+
+[presets]
+type = "list"
+item = "string"
+check = "color"
+default = ["#0B57D0", "#00897B", "#34A853", "#FBBC04", "#F57C00", "#EA4335", "#D81B60", "#6750A4"]
+doc.en = "Source colors the user can pick from on the design page."
+doc.de = "Quellfarben, aus denen der Nutzer auf der Design-Seite wählen kann."
+
+[allow_system]
+type = "boolean"
+default = true
+doc.en = "The user may choose the system's colors."
+doc.de = "Der Nutzer darf die Farben des Systems wählen."
+
+[allow_custom]
+type = "boolean"
+default = true
+doc.en = "The user may choose any source color of their own (not only the presets)."
+doc.de = "Der Nutzer darf eine beliebige eigene Quellfarbe wählen (nicht nur die Voreinstellungen)."
+
+[brightness]
+type = "enum"
+values = ["automatic", "light", "dark"]
+default = "automatic"
+doc.en = "Light or dark by default: \"automatic\" follows the system."
+doc.de = "Standardmäßig hell oder dunkel: „automatic“ folgt dem System."
+
+[allow_amoled]
+type = "boolean"
+default = true
+doc.en = "The user may switch on extra dark (AMOLED): in dark mode the background is pure black. Not part of Material 3 – a MaterialOS addition."
+doc.de = "Der Nutzer darf extra dunkel (AMOLED) einschalten: im Dunkelmodus ist der Hintergrund reines Schwarz. Nicht Teil von Material 3 – eine Ergänzung von MaterialOS."
+
+[amoled]
+type = "boolean"
+default = false
+doc.en = "Extra dark (AMOLED) by default."
+doc.de = "Standardmäßig extra dunkel (AMOLED)."

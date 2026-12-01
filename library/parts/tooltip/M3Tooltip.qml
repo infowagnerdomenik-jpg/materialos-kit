@@ -51,14 +51,15 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: M3TooltipBridge.radius
-        color: M3TooltipBridge.containerColor
+        // Google's plain tooltip: container "inverse surface", text "inverse on surface"
+        color: M3Color.inverseSurface
     }
 
     Text {
         id: label
         anchors.centerIn: parent
         text: tooltip.text
-        color: M3TooltipBridge.textColor
+        color: M3Color.inverseOnSurface
         font.family: M3Font.family
         font.pixelSize: M3TooltipBridge.fontSize
     }

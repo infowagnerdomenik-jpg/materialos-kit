@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include <QColor>
 #include <QObject>
 #include <QString>
 #include <QVariantList>
@@ -22,7 +21,6 @@ struct M3eWindowButtons {
     uint32_t rightLen;
 };
 M3eTitleBarMetrics m3e_title_bar_metrics();
-uint32_t m3e_title_bar_content_color();
 void m3e_title_bar_window_buttons(bool rtl, M3eWindowButtons *out);
 const char *m3e_title_bar_button_icon(uint32_t button, bool maximized, std::size_t *len);
 const char *m3e_title_bar_button_text_key(uint32_t button, bool maximized, std::size_t *len);
@@ -38,7 +36,6 @@ class TitleBarBridge : public QObject
     Q_PROPERTY(double iconSize READ iconSize CONSTANT)
     Q_PROPERTY(double buttonSpacing READ buttonSpacing CONSTANT)
     Q_PROPERTY(double edgePadding READ edgePadding CONSTANT)
-    Q_PROPERTY(QColor contentColor READ contentColor CONSTANT)
 
 public:
     /// Same values as `WindowButton` in mod.rs.
@@ -52,7 +49,6 @@ public:
     double iconSize() const { return m3e_title_bar_metrics().iconSize; }
     double buttonSpacing() const { return m3e_title_bar_metrics().buttonSpacing; }
     double edgePadding() const { return m3e_title_bar_metrics().edgePadding; }
-    QColor contentColor() const { return QColor::fromRgba(m3e_title_bar_content_color()); }
 
     /// Window buttons on the left or on the right, from left to right.
     Q_INVOKABLE QVariantList leftWindowButtons(bool rtl) const { return side(rtl, true); }

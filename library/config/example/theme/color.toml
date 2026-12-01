@@ -1,0 +1,11 @@
+# Schema and documentation: library/config/schemas/theme/color.toml
+# The values below are the defaults.
+
+source = "system"
+seed = "#0B57D0"
+presets = ["#0B57D0", "#00897B", "#34A853", "#FBBC04", "#F57C00", "#EA4335", "#D81B60", "#6750A4"]
+allow_system = true
+allow_custom = true
+brightness = "automatic"
+allow_amoled = true
+amoled = false

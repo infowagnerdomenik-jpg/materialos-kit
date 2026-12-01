@@ -18,9 +18,6 @@ pub const BUTTON_SPACING: f64 = 4.0;
 /// Distance of the outer buttons to the edge in pixels: as much as above and below a button. Provisional.
 pub const EDGE_PADDING: f64 = (HEIGHT - BUTTON_SIZE) / 2.0;
 
-/// Color of the icons and of their state layer (Google: the state layer uses the content's color) –
-/// provisional (M3 baseline light: on-surface) until the library's color system comes.
-pub const CONTENT_COLOR: u32 = 0xFF1D_1B20;
 
 // ── Window buttons ──
 
@@ -172,11 +169,6 @@ pub struct Metrics {
 #[unsafe(no_mangle)]
 pub extern "C" fn m3e_title_bar_metrics() -> Metrics {
     Metrics { height: HEIGHT, button_size: BUTTON_SIZE, icon_size: ICON_SIZE, button_spacing: BUTTON_SPACING, edge_padding: EDGE_PADDING }
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn m3e_title_bar_content_color() -> u32 {
-    CONTENT_COLOR
 }
 
 

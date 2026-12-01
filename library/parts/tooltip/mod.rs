@@ -1,5 +1,5 @@
 //! Tooltip: a short text that appears after hovering over an element for a while (M3 "plain tooltip").
-//! Here: when it appears, its measures, provisional colors and where it sits in the window.
+//! Here: when it appears, its measures and where it sits in the window (colors: part "color").
 
 /// How long (ms) the pointer has to rest before the tooltip appears.
 pub const DELAY_MS: u32 = 600;
@@ -12,9 +12,6 @@ pub const PADDING: f64 = 8.0;
 pub const RADIUS: f64 = 4.0;
 /// Font size (M3 body small).
 pub const FONT_SIZE: f64 = 12.0;
-/// Provisional colors (M3 baseline light: inverse-surface / inverse-on-surface) until the color system comes.
-pub const CONTAINER_COLOR: u32 = 0xFF32_2F35;
-pub const TEXT_COLOR: u32 = 0xFFF5_EFF7;
 
 /// Position of the tooltip in the window: centered below the element, above it if it does not fit there;
 /// horizontally inside the window. `anchor` = (x, y, width, height) of the element in the window.
@@ -46,16 +43,6 @@ pub struct Metrics {
 #[unsafe(no_mangle)]
 pub extern "C" fn m3e_tooltip_metrics() -> Metrics {
     Metrics { min_height: MIN_HEIGHT, padding: PADDING, radius: RADIUS, font_size: FONT_SIZE }
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn m3e_tooltip_container_color() -> u32 {
-    CONTAINER_COLOR
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn m3e_tooltip_text_color() -> u32 {
-    TEXT_COLOR
 }
 
 /// Rectangle and point for the bridge.

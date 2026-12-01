@@ -7,7 +7,7 @@
 //! type = "string"            # string | integer | float | boolean | list | enum
 //! item = "string"            # for lists: type of the items
 //! values = ["a", "b"]        # for enums: the allowed values
-//! check = "version"          # extra check: app_id | version | part | icon
+//! check = "version"          # extra check: app_id | version | part | icon | color
 //! min = 0                    # for numbers: smallest and largest allowed value
 //! max = 100
 //! required = true            # must be set (otherwise `default` applies, or the key stays unset)
@@ -64,6 +64,8 @@ pub enum Check {
     Part,
     /// Name of a Material Symbol.
     Icon,
+    /// Opaque color `#RRGGBB`.
+    Color,
 }
 
 /// A schema: the keys of one configuration file.
@@ -151,6 +153,7 @@ fn key(name: &str, def: &Table) -> Result<Key, String> {
         Some("version") => Some(Check::Version),
         Some("part") => Some(Check::Part),
         Some("icon") => Some(Check::Icon),
+        Some("color") => Some(Check::Color),
         Some(other) => return Err(format!("{name}.check: unknown check '{other}'")),
     };
     let required = match def.get("required") {
@@ -277,6 +280,10 @@ fn check_text(check: Check, s: &str, checks: &dyn Checks) -> Result<(), String> 
             let valid = parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()));
             if valid { Ok(()) } else { Err(format!("'{s}' is not a version major.minor.patch (e.g. 1.0.0)")) }
         }
+        Check::Color => {
+            let valid = s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit());
+            if valid { Ok(()) } else { Err(format!("'{s}' is not a color #RRGGBB (e.g. #0B57D0)")) }
+        }
         Check::Part => {
             if checks.is_part(s) { Ok(()) } else { Err(format!("there is no part '{s}'{}", suggestion(s, &checks.parts()))) }
         }
@@ -402,6 +409,25 @@ doc.de = "Stil."
         assert!(check("id = \"a.b\"\nradius = 2.5\n").is_ok());
         assert!(check("id = 1\n").unwrap_err()[0].contains("must be a string, not integer"));
         assert!(check("id = \"a.b\"\nparts = [\"window\", \"window\"]\n").unwrap_err()[0].contains("twice"));
+    }
+
+    #[test]
+    fn colors() {
+        let key = Key {
+            name: "seed".into(),
+            kind: Kind::String,
+            check: Some(Check::Color),
+            required: false,
+            default: None,
+            min: None,
+            max: None,
+            doc_en: "x".into(),
+            doc_de: "x".into(),
+        };
+        let schema = Schema { keys: vec![key] };
+        assert!(schema.validate(&parse("seed = \"#0B57D0\"\n").unwrap(), &Known).is_ok());
+        assert!(schema.validate(&parse("seed = \"0B57D0\"\n").unwrap(), &Known).unwrap_err()[0].contains("#RRGGBB"));
+        assert!(schema.validate(&parse("seed = \"#0B57DZ\"\n").unwrap(), &Known).is_err());
     }
 
     #[test]

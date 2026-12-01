@@ -1,8 +1,7 @@
-// Bridge of the tooltip: passes delay, measures, colors and position from Rust (mod.rs) to QML. Decides nothing.
+// Bridge of the tooltip: passes delay, measures and position from Rust (mod.rs) to QML. Decides nothing.
 
 #pragma once
 
-#include <QColor>
 #include <QObject>
 #include <QPointF>
 #include <QRectF>
@@ -22,8 +21,6 @@ struct M3ePoint {
 };
 uint32_t m3e_tooltip_delay_ms();
 M3eTooltipMetrics m3e_tooltip_metrics();
-uint32_t m3e_tooltip_container_color();
-uint32_t m3e_tooltip_text_color();
 M3ePoint m3e_tooltip_position(M3eRect anchor, M3eRect size, M3eRect window);
 }
 
@@ -37,8 +34,6 @@ class TooltipBridge : public QObject
     Q_PROPERTY(double padding READ padding CONSTANT)
     Q_PROPERTY(double radius READ radius CONSTANT)
     Q_PROPERTY(double fontSize READ fontSize CONSTANT)
-    Q_PROPERTY(QColor containerColor READ containerColor CONSTANT)
-    Q_PROPERTY(QColor textColor READ textColor CONSTANT)
 
 public:
     using QObject::QObject;
@@ -48,8 +43,6 @@ public:
     double padding() const { return m3e_tooltip_metrics().padding; }
     double radius() const { return m3e_tooltip_metrics().radius; }
     double fontSize() const { return m3e_tooltip_metrics().fontSize; }
-    QColor containerColor() const { return QColor::fromRgba(m3e_tooltip_container_color()); }
-    QColor textColor() const { return QColor::fromRgba(m3e_tooltip_text_color()); }
 
     /// Position in the window for an element (rectangle in the window), own size and window size.
     Q_INVOKABLE QPointF position(const QRectF &anchor, const QSizeF &size, const QSizeF &window) const
