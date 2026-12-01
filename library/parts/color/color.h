@@ -125,6 +125,8 @@ class ColorBridge : public QObject
     Q_PROPERTY(QColor onTertiaryFixed READ onTertiaryFixed NOTIFY changed)
     Q_PROPERTY(QColor onTertiaryFixedVariant READ onTertiaryFixedVariant NOTIFY changed)
 
+    /// All roles in the order of `ROLES` in mod.rs – for parts that get a role from Rust as a number.
+    Q_PROPERTY(QVariantList roles READ roles NOTIFY changed)
     Q_PROPERTY(bool dark READ dark NOTIFY changed)
     /// The user's choice (only within what config/theme/color.toml allows; stored by Rust).
     Q_PROPERTY(Source source READ source WRITE setSource NOTIFY changed)
@@ -224,6 +226,15 @@ public:
     QColor tertiaryFixedDim() const { return role(50); }
     QColor onTertiaryFixed() const { return role(51); }
     QColor onTertiaryFixedVariant() const { return role(52); }
+
+    QVariantList roles() const
+    {
+        QVariantList out;
+        out.reserve(qsizetype(m_roles.size()));
+        for (std::size_t i = 0; i < m_roles.size(); ++i)
+            out.append(role(i));
+        return out;
+    }
 
     bool dark() const { return m3e_color_dark(); }
     Source source() const { return Source(m3e_color_settings().source); }

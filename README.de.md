@@ -30,6 +30,8 @@ library/              die Bibliothek M3E
     title_bar/        eigene Fensterleiste M3TitleBar (ersetzt die des Systems): verschieben, Fensterknöpfe
                       je nach System, Einstellung und Schreibrichtung; Knöpfe mit Hover-Kreis, Hinweis
                       und Namen für Bedienungshilfen (M3TitleBarButton)
+    icon_button/      M3IconButton: Googles Icon-Button – fünf Größen, drei Breiten, rund oder eckig,
+                      standard/filled/tonal/outlined, Umschalter; Formwechsel beim Drücken
     tooltip/          M3Tooltip: kurzer Text nach längerem Zeigen
     language/         80 Sprachen: Sprache des Systems, Schreibrichtung, Texte über qsTr("key")
     icons/            M3Icon: Material Symbols Rounded (8608 Original-SVGs, umrandet + gefüllt,
@@ -134,6 +136,29 @@ nie über). Werte: Googles Bewegungs-Tokens (Jetpack Compose, Token-Version 41.1
   Androids Animationsmaßstab, KDEs Animationsgeschwindigkeit – und schaltet Bewegung ab bei „Bewegung
   reduzieren“ / „Animationen aus“ (Desktop-Portal, GNOME, Windows, Android „Animationen entfernen“): Dann
   springt jede Bewegung sofort an ihr Ende. Änderungen gelten sofort.
+
+## Icon-Button
+
+`M3IconButton` ist Googles Icon-Button, komplett fertig: Alles hat Googles Standard, eine App setzt nur, was
+abweicht. Werte: Icon-Button-Tokens aus Jetpack Compose (Version 41.1.19), siehe Tabelle in
+`parts/icon_button/mod.rs`.
+
+```qml
+M3IconButton { icon: "settings"; text: qsTr("app.settings"); onClicked: … }
+M3IconButton { icon: "favorite"; text: qsTr("app.favorite"); style: M3IconButton.Tonal; toggle: true }
+```
+
+- `size`: `ExtraSmall` (32), `Small` (40, Standard), `Medium` (56), `Large` (96), `ExtraLarge` (136);
+  `widthOption`: `Narrow`, `Uniform` (Standard), `Wide`; `shape`: `Round` (Standard) oder `Square`.
+- `style`: `Standard` (nur Symbol), `Filled`, `Tonal`, `Outlined` – Farben sind Farbrollen, je Zustand.
+- `toggle: true` schaltet bei jedem Klick ein und aus (`selected`, Signal `toggled`); ausgewählt tauscht
+  rund ↔ eckig und füllt das Symbol.
+- Gedrückt werden die Ecken eckiger (Google), mit der Feder „default, effects“. Jede Eckenstufe lässt sich je
+  Knopf ersetzen: `corner`, `pressedCorner`, `selectedCorner` (eine Eckenstufe von `M3Theme`);
+  `pressedCorner` = Stufe in Ruhe schaltet den Wechsel ab.
+- `text` ist Hinweis und Name für Screenreader. Auf Touch-Geräten reagiert der Knopf auf mindestens 48 × 48,
+  mit der Maus auf seine sichtbare Größe.
+- Die Knöpfe der Leiste sind Icon-Buttons extra klein mit 18-px-Symbol (unsere Entscheidung; Google: 20).
 
 ## App-Icon
 

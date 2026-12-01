@@ -1,3 +1,3 @@
 # Parts of the library this app uses. Schema and documentation: library/config/schemas/parts.toml
 
-parts = ["window", "typography"]
+parts = ["window", "typography", "icon_button"]

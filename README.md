@@ -30,6 +30,8 @@ library/              the M3E library
     title_bar/        the app's own title bar M3TitleBar (replaces the system's): moving, window buttons
                       by system, setting and writing direction; buttons with hover circle, tooltip and
                       accessible name (M3TitleBarButton)
+    icon_button/      M3IconButton: Google's icon button – five sizes, three widths, round or square,
+                      standard/filled/tonal/outlined, toggle; shape changes when pressed
     tooltip/          M3Tooltip: a short text after hovering for a while
     language/         80 languages: system language, writing direction, texts via qsTr("key")
     icons/            M3Icon: Material Symbols Rounded (8608 original SVGs, outlined + filled,
@@ -134,6 +136,28 @@ overshoots). Values: Google's motion tokens (Jetpack Compose, token version 41.1
   animator duration scale, KDE's animation speed – and turns motion off for "reduce motion" / "animations
   off" (desktop portal, GNOME, Windows, Android "remove animations"): then every motion jumps to its end.
   Changes apply at once.
+
+## Icon button
+
+`M3IconButton` is Google's icon button, complete: everything has Google's default, an app sets only what
+differs. Values: Jetpack Compose icon button tokens (version 41.1.19), see the table in `parts/icon_button/mod.rs`.
+
+```qml
+M3IconButton { icon: "settings"; text: qsTr("app.settings"); onClicked: … }
+M3IconButton { icon: "favorite"; text: qsTr("app.favorite"); style: M3IconButton.Tonal; toggle: true }
+```
+
+- `size`: `ExtraSmall` (32), `Small` (40, default), `Medium` (56), `Large` (96), `ExtraLarge` (136);
+  `widthOption`: `Narrow`, `Uniform` (default), `Wide`; `shape`: `Round` (default) or `Square`.
+- `style`: `Standard` (icon only), `Filled`, `Tonal`, `Outlined` – colors are color roles, by state.
+- `toggle: true` switches on and off with every click (`selected`, signal `toggled`); selected swaps
+  round ↔ square and fills the icon.
+- Pressed, the corners become more square (Google), on the spring "default, effects". Every corner style can
+  be replaced per button: `corner`, `pressedCorner`, `selectedCorner` (an `M3Theme` corner style);
+  `pressedCorner` = the style at rest turns the change off.
+- `text` is the tooltip and the name for screen readers. On touch devices the button reacts on at least
+  48 × 48; with a mouse on its visible size.
+- The title bar's buttons are icon buttons extra small with an 18 px icon (our decision; Google: 20).
 
 ## App icon
 

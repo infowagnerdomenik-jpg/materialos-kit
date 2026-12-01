@@ -7,16 +7,24 @@
 
 use std::path::PathBuf;
 
-/// Height of the title bar in pixels – flat like a browser's bar. Provisional.
+/// Height of the title bar in pixels – flat like a browser's bar (our decision, see Notion "Größe der Leiste").
 pub const HEIGHT: f64 = 40.0;
-/// Edge length of a button in pixels (click area and hover circle). Provisional.
-pub const BUTTON_SIZE: f64 = 32.0;
-/// Size of the icon in a button (px). Provisional.
+/// The buttons are icon buttons: extra small, standard, uniform width (32 × 32).
+pub const BUTTON_SIZE: crate::icon_button::Size = crate::icon_button::Size::ExtraSmall;
+/// Size of the icon in a button (px): 18 instead of Google's 20 for extra small – our decision, made here only.
 pub const ICON_SIZE: f64 = 18.0;
 /// Spacing between two buttons (px). Provisional.
 pub const BUTTON_SPACING: f64 = 4.0;
+
+/// Edge length of a button (px).
+pub fn button_size() -> f64 {
+    crate::icon_button::metrics(BUTTON_SIZE, crate::icon_button::Width::Uniform).height
+}
+
 /// Distance of the outer buttons to the edge in pixels: as much as above and below a button. Provisional.
-pub const EDGE_PADDING: f64 = (HEIGHT - BUTTON_SIZE) / 2.0;
+pub fn edge_padding() -> f64 {
+    (HEIGHT - button_size()) / 2.0
+}
 
 
 // ── Window buttons ──
@@ -168,7 +176,7 @@ pub struct Metrics {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn m3e_title_bar_metrics() -> Metrics {
-    Metrics { height: HEIGHT, button_size: BUTTON_SIZE, icon_size: ICON_SIZE, button_spacing: BUTTON_SPACING, edge_padding: EDGE_PADDING }
+    Metrics { height: HEIGHT, button_size: button_size(), icon_size: ICON_SIZE, button_spacing: BUTTON_SPACING, edge_padding: edge_padding() }
 }
 
 

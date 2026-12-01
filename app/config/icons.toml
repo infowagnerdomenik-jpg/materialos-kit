@@ -1,0 +1,3 @@
+# Icons the app draws itself. Schema and documentation: library/config/schemas/icons.toml
+
+icons = ["favorite", "settings", "palette", "edit"]
